@@ -35,3 +35,13 @@ export function cellKey(
 ): number {
     return (y * size.d + z) * size.w + x;
 }
+
+/** Whether a cell is inside the build's grid. */
+export function insideGrid(
+    size: BuildSize,
+    x: number,
+    y: number,
+    z: number,
+): boolean {
+    return x >= 0 && x < size.w && y >= 0 && y < size.h && z >= 0 && z < size.d;
+}
