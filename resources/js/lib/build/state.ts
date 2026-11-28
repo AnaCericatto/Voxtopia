@@ -1,0 +1,37 @@
+import type { BuildSize, BuildStep, PieceDescriptor, Rotation } from '@/types';
+
+/** One block of the build, as the editor holds it. */
+export type Block = {
+    x: number;
+    y: number;
+    z: number;
+    /** Index into the build's palette. */
+    piece: number;
+    rotation: Rotation;
+    /** Index of the step the block belongs to. */
+    step: number;
+};
+
+/**
+ * The build as the editor holds it. The blocks are in a Map keyed by cell, so "what is
+ * in this cell?" and "remove this block" take constant time, even with 20,000 blocks.
+ */
+export type EditorBuild = {
+    size: BuildSize;
+    palette: PieceDescriptor[];
+    blocks: Map<number, Block>;
+    steps: BuildStep[];
+};
+
+/**
+ * One number per cell: layer by layer, then row by row. Same formula as the server's
+ * overlap check, and the order blocks are saved in.
+ */
+export function cellKey(
+    size: BuildSize,
+    x: number,
+    y: number,
+    z: number,
+): number {
+    return (y * size.d + z) * size.w + x;
+}
