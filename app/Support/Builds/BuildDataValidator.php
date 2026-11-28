@@ -15,7 +15,7 @@ use App\Enums\BuildDataError;
 final class BuildDataValidator
 {
     /** Piece ids are lowercase ULIDs (what HasUlids generates). */
-    private const PIECE_ID = '/^[0-9a-z]{26}$/';
+    private const PIECE_ID = '/^[0-9a-z]{26}\z/';
 
     /**
      * @param  array{width: int, height: int, depth: int, blocks: int, palette: int}  $limits

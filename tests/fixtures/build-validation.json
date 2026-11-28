@@ -300,6 +300,17 @@
             "expect": [{ "code": "palette_invalid" }]
         },
         {
+            "name": "palette id with a trailing newline",
+            "steps": 1,
+            "data": {
+                "version": 1,
+                "size": { "w": 4, "h": 3, "d": 4 },
+                "palette": ["01aaaaaaaaaaaaaaaaaaaaaaaa\n"],
+                "blocks": []
+            },
+            "expect": [{ "code": "palette_invalid" }]
+        },
+        {
             "name": "palette id is a number",
             "steps": 1,
             "data": {
