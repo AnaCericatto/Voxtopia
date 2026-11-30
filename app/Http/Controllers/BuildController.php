@@ -41,7 +41,7 @@ class BuildController extends Controller
         ]);
     }
 
-    /** The "New build" dialog posts here, then the editor opens (D8). */
+    /** The "New build" dialog posts here, then the editor opens. */
     public function store(StoreBuildRequest $request, CreateBuild $createBuild): RedirectResponse
     {
         /** @var User $user */

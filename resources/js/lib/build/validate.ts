@@ -1,4 +1,5 @@
 import type { BuildDataError, BuildLimits, BuildSize } from '@/types';
+import { cellKey } from './state';
 
 /** One problem found in the build data; `index` is the block it belongs to. */
 export type BuildDataViolation = {
@@ -99,10 +100,10 @@ function validateBlocks(
                 violations.push({ code: 'step_out_of_range', index });
             }
 
-            // Every block is one whole cell for now (cubes). When shapes arrive (M5),
+            // Every block is one whole cell for now (cubes). When shapes arrive,
             // the footprint of each piece replaces this single cell.
             if (inside) {
-                const cell = (y * d + z) * w + x;
+                const cell = cellKey(size,x,y,z);
 
                 if (occupied.has(cell)) {
                     violations.push({ code: 'block_overlap', index });
