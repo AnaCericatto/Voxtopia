@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { createPainter } from './paint';
+import type { Hover } from './picking';
+import { makeStore } from './store.helpers';
+
+const at = (
+    x: number,
+    y: number,
+    z: number,
+    mode: Hover['mode'] = 'ghost',
+): Hover => ({
+    cell: { x, y, z },
+    mode,
+});
+
+describe('painting with the place tool', () => {
+    it('places a block on every cell the mouse passes', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(1, 0, 0));
+        painter.move(at(2, 0, 0));
+        const totals = painter.end();
+
+        expect(store.getState().build.blocks.size).toBe(3);
+        expect(totals?.placed).toBe(3);
+    });
+
+    it('is one undo step', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(1, 0, 0));
+        painter.end();
+
+        store.getState().undo();
+
+        expect(store.getState().build.blocks.size).toBe(0);
+        expect(store.getState().canUndo).toBe(false);
+    });
+
+    it('stays on the layer where the stroke began', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 1, 0));
+        painter.move(at(1, 2, 0)); // the top of a block just placed: ignored
+        painter.move(at(2, 1, 0));
+        painter.end();
+
+        const ys = [...store.getState().build.blocks.values()].map((b) => b.y);
+
+        expect(ys).toEqual([1, 1]);
+    });
+
+    it('handles a cell once even if the mouse comes back to it', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(1, 0, 0));
+        painter.move(at(0, 0, 0));
+        const totals = painter.end();
+
+        expect(totals?.placed).toBe(2);
+        expect(totals?.skipped).toBe(0);
+    });
+
+    it('counts what it skipped', () => {
+        const store = makeStore();
+        store.getState().place(1, 0, 0);
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(1, 0, 0));
+        const totals = painter.end();
+
+        expect(totals).toEqual({
+            tool: 'place',
+            placed: 1,
+            removed: 0,
+            rotated: 0,
+            picked: false,
+            skipped: 1,
+        });
+    });
+});
+
+describe('painting with the other tools', () => {
+    function row() {
+        const store = makeStore();
+
+        for (const x of [0, 1, 2]) {
+            store.getState().place(x, 0, 0);
+        }
+
+        return store;
+    }
+
+    it('remove erases along the path, in one undo step', () => {
+        const store = row();
+        store.getState().setTool('remove');
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0, 'outline'));
+        painter.move(at(1, 0, 0, 'outline'));
+        painter.move(at(0, 1, 0, 'outline')); // another layer: ignored
+        const totals = painter.end();
+
+        expect(totals?.removed).toBe(2);
+        expect(store.getState().build.blocks.size).toBe(1);
+
+        store.getState().undo();
+
+        expect(store.getState().build.blocks.size).toBe(3);
+    });
+
+    it('rotate turns each block once', () => {
+        const store = row();
+        store.getState().setTool('rotate');
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0, 'outline'));
+        painter.move(at(1, 0, 0, 'outline'));
+        painter.move(at(0, 0, 0, 'outline'));
+        const totals = painter.end();
+
+        const rotations = [...store.getState().build.blocks.values()]
+            .sort((a, b) => a.x - b.x)
+            .map((b) => b.rotation);
+
+        expect(totals?.rotated).toBe(2);
+        expect(rotations).toEqual([1, 1, 0]);
+    });
+
+    it('pick works on the first cell only, then the tool is place', () => {
+        const store = row();
+        store.getState().setTool('pick');
+        const painter = createPainter(store);
+
+        painter.start(at(1, 0, 0, 'outline'));
+        painter.move(at(2, 0, 0, 'outline'));
+        const totals = painter.end();
+
+        expect(totals?.picked).toBe(true);
+        expect(store.getState().tool).toBe('place');
+        expect(store.getState().build.blocks.size).toBe(3);
+        expect(store.getState().canUndo).toBe(true); // only the three places before
+    });
+});
+
+describe('a painter that was not started', () => {
+    it('ignores moves and has nothing to end', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.move(at(0, 0, 0));
+
+        expect(painter.end()).toBe(null);
+        expect(store.getState().build.blocks.size).toBe(0);
+    });
+});
