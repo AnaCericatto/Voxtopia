@@ -142,6 +142,105 @@ describe('the height brush', () => {
     });
 });
 
+describe('the width brush', () => {
+    it('places a square, with the clicked cell as its bottom corner', () => {
+        const store = makeStore();
+        store.getState().setBrushWidth(2);
+
+        const result = store.getState().place(1, 0, 2);
+
+        expect(result.placed).toBe(4);
+
+        const cells = [...store.getState().build.blocks.values()]
+            .map((b) => `${b.x},${b.z}`)
+            .sort();
+
+        expect(cells).toEqual(['1,2', '1,3', '2,2', '2,3']);
+    });
+
+    it('is a box when the height brush is used too (3x3x2)', () => {
+        const store = makeStore();
+        store.getState().setBrushWidth(3);
+        store.getState().setBrushHeight(2);
+
+        const result = store.getState().place(0, 1, 0);
+
+        expect(result.placed).toBe(18);
+        expect(store.getState().build.blocks.size).toBe(18);
+
+        const ys = new Set(
+            [...store.getState().build.blocks.values()].map((b) => b.y),
+        );
+
+        expect([...ys].sort((a, b) => a - b)).toEqual([1, 2]);
+    });
+
+    it('is one undo step', () => {
+        const store = makeStore();
+        store.getState().setBrushWidth(3);
+        store.getState().place(0, 0, 0);
+
+        store.getState().undo();
+
+        expect(store.getState().build.blocks.size).toBe(0);
+        expect(store.getState().canUndo).toBe(false);
+    });
+
+    it('skips the cells outside the grid and the occupied ones', () => {
+        const store = makeStore(); // 6 x 5 x 6
+        store.getState().place(5, 0, 5);
+        store.getState().setBrushWidth(2);
+
+        const result = store.getState().place(5, 0, 4);
+
+        // Cells (5,4) (5,5) (6,4) (6,5): x = 6 is outside, (5,5) is taken.
+        expect(result).toEqual({
+            placed: 1,
+            skippedOccupied: 1,
+            skippedOutside: 2,
+            skippedLimit: 0,
+        });
+    });
+
+    it('stops at the block limit', () => {
+        const store = makeStore({ limits: { blocks: 5 } });
+        store.getState().setBrushWidth(3);
+
+        const result = store.getState().place(0, 0, 0);
+
+        expect(result.placed).toBe(5);
+        expect(result.skippedLimit).toBe(4);
+    });
+
+    it('removes the same box', () => {
+        const store = makeStore();
+        store.getState().setBrushWidth(3);
+        store.getState().setBrushHeight(2);
+        store.getState().place(0, 0, 0);
+
+        store.getState().setBrushWidth(2);
+        store.getState().setBrushHeight(1);
+        const result = store.getState().remove(1, 0, 1);
+
+        expect(result.removed).toBe(4);
+        expect(store.getState().build.blocks.size).toBe(14);
+
+        store.getState().undo();
+
+        expect(store.getState().build.blocks.size).toBe(18);
+    });
+
+    it('stays between 1 and the smaller side of the grid', () => {
+        const store = makeStore({ size: { w: 6, h: 5, d: 4 } });
+
+        store.getState().setBrushWidth(0);
+        expect(store.getState().brushWidth).toBe(1);
+
+        store.getState().setBrushWidth(99);
+        expect(store.getState().brushWidth).toBe(4);
+    });
+});
+
 describe('the block limit', () => {
     it('skips the cells over the limit', () => {
         const store = makeStore({ limits: { blocks: 3 } });
@@ -303,6 +402,25 @@ describe('pick and selectPiece', () => {
     });
 });
 
+it('pick switches back to the place tool', () => {
+    const store = makeStore();
+    store.getState().place(1, 0, 1);
+    store.getState().setTool('pick');
+
+    store.getState().pick(1, 0, 1);
+
+    expect(store.getState().tool).toBe('place');
+});
+
+it('pick on an empty cell keeps the tool', () => {
+    const store = makeStore();
+    store.getState().setTool('pick');
+
+    store.getState().pick(1, 0, 1);
+
+    expect(store.getState().tool).toBe('pick');
+});
+
 describe('layer', () => {
     it('stays inside the grid', () => {
         const store = makeStore();
@@ -315,6 +433,19 @@ describe('layer', () => {
 
         store.getState().setLayer(-2);
         expect(store.getState().layer).toBe(0);
+    });
+});
+
+describe('hideAboveLayer', () => {
+    it('is off at first and can be switched, without counting as a change', () => {
+        const store = makeStore();
+
+        expect(store.getState().hideAboveLayer).toBe(false);
+
+        store.getState().setHideAboveLayer(true);
+
+        expect(store.getState().hideAboveLayer).toBe(true);
+        expect(store.getState().dirty).toBe(false);
     });
 });
 
@@ -506,7 +637,7 @@ describe('steps', () => {
     });
 });
 
-describe('deleteStep (D10)', () => {
+describe('deleteStep', () => {
     function threeSteps() {
         const store = makeStore({ steps: 3 });
 
@@ -568,7 +699,7 @@ describe('deleteStep (D10)', () => {
         expect(store.getState().deleteStep(0)).toBe(false);
     });
 
-    it('clears the undo history (Q2)', () => {
+    it('clears the undo history', () => {
         const store = threeSteps();
         expect(store.getState().canUndo).toBe(true);
 

@@ -32,7 +32,7 @@ export type EditorLimits = ValidationLimits & Pick<BuildLimits, 'steps'>;
 /** What a place action did, so the UI can say "3 cells were skipped". */
 export type PlaceResult = {
     placed: number;
-    /** Cells that already had a block (D9). */
+    /** Cells that already had a block. */
     skippedOccupied: number;
     /** Cells above the top of the grid, or outside it. */
     skippedOutside: number;
@@ -58,11 +58,14 @@ export type EditorState = {
     layer: number;
     /** How many layers a click places or removes (1 = a single block). */
     brushHeight: number;
-    /** True when there are changes that are not saved (D7). */
+    brushWidth: number;
+    /** True when there are changes that are not saved. */
     dirty: boolean;
     history: History;
     canUndo: boolean;
     canRedo: boolean;
+
+    hideAboveLayer: boolean;
 
     // Blocks. Each takes the cell that was clicked; the UI decides which cell that is.
     place: (x: number, y: number, z: number) => PlaceResult;
@@ -75,6 +78,8 @@ export type EditorState = {
     setTool: (tool: Tool) => void;
     setLayer: (layer: number) => void;
     setBrushHeight: (height: number) => void;
+    setBrushWidth: (width: number) => void;
+    setHideAboveLayer: (hide: boolean) => void;
     setRotation: (rotation: Rotation) => void;
     turnRotation: () => void;
 
@@ -112,8 +117,6 @@ export type EditorStoreOptions = {
 export function createEditorStore(options: EditorStoreOptions): EditorStore {
     const { limits, historyLimit = HISTORY_LIMIT } = options;
 
-    // The mouse drag in progress, if any. It lives here and not in the state because
-    // nothing is drawn from it.
     let stroke: Map<number, CellChange> | null = null;
 
     return createStore<EditorState>()((set, get) => {
@@ -174,6 +177,8 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             tool: 'place',
             layer: 0,
             brushHeight: 1,
+            brushWidth: 1,
+            hideAboveLayer: false,
             dirty: false,
             ...withHistory(emptyHistory),
 
@@ -184,6 +189,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
                     rotation,
                     currentStep,
                     brushHeight,
+                    brushWidth,
                 } = get();
                 const result: PlaceResult = {
                     placed: 0,
@@ -199,40 +205,47 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
                 const changes: CellChange[] = [];
                 let count = build.blocks.size;
 
-                // A height brush fills the cells from the clicked layer upwards (D9).
-                for (let i = 0; i < brushHeight; i++) {
-                    const cellY = y + i;
+                // The clicked cell is the bottom corner of the brush: the brush fills the
+                // cells from there upwards (height) and towards +x and +z (width).
+                for (let dy = 0; dy < brushHeight; dy++) {
+                    for (let dx = 0; dx < brushWidth; dx++) {
+                        for (let dz = 0; dz < brushWidth; dz++) {
+                            const cx = x + dx;
+                            const cy = y + dy;
+                            const cz = z + dz;
 
-                    if (!insideGrid(build.size, x, cellY, z)) {
-                        result.skippedOutside++;
-                        continue;
+                            if (!insideGrid(build.size, cx, cy, cz)) {
+                                result.skippedOutside++;
+                                continue;
+                            }
+
+                            const key = cellKey(build.size, cx, cy, cz);
+
+                            if (build.blocks.has(key)) {
+                                result.skippedOccupied++;
+                                continue;
+                            }
+
+                            if (count >= limits.blocks) {
+                                result.skippedLimit++;
+                                continue;
+                            }
+
+                            changes.push({
+                                key,
+                                before: undefined,
+                                after: {
+                                    x: cx,
+                                    y: cy,
+                                    z: cz,
+                                    piece: selectedPiece,
+                                    rotation,
+                                    step: currentStep,
+                                },
+                            });
+                            count++;
+                        }
                     }
-
-                    const key = cellKey(build.size, x, cellY, z);
-
-                    if (build.blocks.has(key)) {
-                        result.skippedOccupied++;
-                        continue;
-                    }
-
-                    if (count >= limits.blocks) {
-                        result.skippedLimit++;
-                        continue;
-                    }
-
-                    changes.push({
-                        key,
-                        before: undefined,
-                        after: {
-                            x,
-                            y: cellY,
-                            z,
-                            piece: selectedPiece,
-                            rotation,
-                            step: currentStep,
-                        },
-                    });
-                    count++;
                 }
 
                 result.placed = changes.length;
@@ -242,19 +255,34 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             },
 
             remove: (x, y, z) => {
-                const { build, brushHeight } = get();
+                const { build, brushHeight, brushWidth } = get();
                 const changes: CellChange[] = [];
 
-                for (let i = 0; i < brushHeight; i++) {
-                    if (!insideGrid(build.size, x, y + i, z)) {
-                        continue;
-                    }
+                for (let dy = 0; dy < brushHeight; dy++) {
+                    for (let dx = 0; dx < brushWidth; dx++) {
+                        for (let dz = 0; dz < brushWidth; dz++) {
+                            if (
+                                !insideGrid(build.size, x + dx, y + dy, z + dz)
+                            ) {
+                                continue;
+                            }
 
-                    const key = cellKey(build.size, x, y + i, z);
-                    const block = build.blocks.get(key);
+                            const key = cellKey(
+                                build.size,
+                                x + dx,
+                                y + dy,
+                                z + dz,
+                            );
+                            const block = build.blocks.get(key);
 
-                    if (block !== undefined) {
-                        changes.push({ key, before: block, after: undefined });
+                            if (block !== undefined) {
+                                changes.push({
+                                    key,
+                                    before: block,
+                                    after: undefined,
+                                });
+                            }
+                        }
                     }
                 }
 
@@ -300,7 +328,12 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
                     return false;
                 }
 
-                set({ selectedPiece: block.piece, rotation: block.rotation });
+                // Picking is a way to choose a piece, so go back to placing with it.
+                set({
+                    selectedPiece: block.piece,
+                    rotation: block.rotation,
+                    tool: 'place',
+                });
 
                 return true;
             },
@@ -336,6 +369,13 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
 
             setBrushHeight: (height) =>
                 set({ brushHeight: clamp(height, 1, get().build.size.h) }),
+
+            setBrushWidth: (width) => {
+                const { w, d } = get().build.size;
+
+                set({ brushWidth: clamp(width, 1, Math.min(w, d)) });
+            },
+            setHideAboveLayer: (hide) => set({ hideAboveLayer: hide }),
 
             setRotation: (rotation) => set({ rotation }),
 

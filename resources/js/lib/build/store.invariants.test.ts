@@ -80,6 +80,12 @@ describe('the store never produces invalid data', () => {
                 case 12:
                     getState().setCurrentStep(int(5));
                     break;
+                case 13:
+                    getState().setBrushHeight(int(5));
+                    break;
+                case 14:
+                    getState().setBrushWidth(int(5));
+                    break;
                 default:
                     if (random() < 0.5) {
                         getState().undo();
