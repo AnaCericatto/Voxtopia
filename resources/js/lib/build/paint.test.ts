@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { createPainter } from './paint';
+import { createPainter, describeStroke } from './paint';
+import type { PaintTotals } from './paint';
 import type { Hover } from './picking';
 import { makeStore } from './store.helpers';
 
@@ -82,6 +83,7 @@ describe('painting with the place tool', () => {
             tool: 'place',
             placed: 1,
             removed: 0,
+            replaced: 0,
             rotated: 0,
             picked: false,
             skipped: 1,
@@ -152,6 +154,39 @@ describe('painting with the other tools', () => {
     });
 });
 
+describe('painting with the replace tool', () => {
+    it('replaces the blocks along the path, in one undo step', () => {
+        const store = makeStore();
+
+        for (const x of [0, 1, 2]) {
+            store.getState().place(x, 0, 0);
+        }
+
+        store.getState().selectPiece({ ...store.getState().build.palette[1]! });
+        store.getState().setTool('replace');
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0, 'outline'));
+        painter.move(at(1, 0, 0, 'outline'));
+        painter.move(at(5, 0, 5, 'outline')); // empty cell: nothing happens
+        const totals = painter.end();
+
+        expect(totals?.replaced).toBe(2);
+
+        const pieces = [...store.getState().build.blocks.values()]
+            .sort((a, b) => a.x - b.x)
+            .map((b) => b.piece);
+
+        expect(pieces).toEqual([1, 1, 0]);
+
+        store.getState().undo();
+
+        expect(
+            [...store.getState().build.blocks.values()].map((b) => b.piece),
+        ).toEqual([0, 0, 0]);
+    });
+});
+
 describe('a painter that was not started', () => {
     it('ignores moves and has nothing to end', () => {
         const store = makeStore();
@@ -161,5 +196,50 @@ describe('a painter that was not started', () => {
 
         expect(painter.end()).toBe(null);
         expect(store.getState().build.blocks.size).toBe(0);
+    });
+});
+
+describe('describeStroke', () => {
+    const totals = (changes: Partial<PaintTotals>): PaintTotals => ({
+        tool: 'place',
+        placed: 0,
+        removed: 0,
+        replaced: 0,
+        rotated: 0,
+        picked: false,
+        skipped: 0,
+        ...changes,
+    });
+
+    it('says what was placed and skipped', () => {
+        expect(describeStroke(totals({ placed: 12 }))).toBe('Placed 12.');
+        expect(describeStroke(totals({ placed: 3, skipped: 2 }))).toBe(
+            'Placed 3, skipped 2.',
+        );
+        expect(describeStroke(totals({ tool: 'replace', replaced: 3 }))).toBe(
+            'Replaced 3.',
+        );
+        expect(describeStroke(totals({ tool: 'replace' }))).toBe(
+            'Nothing to replace.',
+        );
+    });
+
+    it('asks for a piece when nothing could be placed at all', () => {
+        expect(describeStroke(totals({}))).toBe('Choose a piece first.');
+    });
+
+    it('describes the other tools', () => {
+        expect(describeStroke(totals({ tool: 'remove', removed: 4 }))).toBe(
+            'Removed 4.',
+        );
+        expect(describeStroke(totals({ tool: 'remove' }))).toBe(
+            'Nothing to remove.',
+        );
+        expect(describeStroke(totals({ tool: 'pick', picked: true }))).toBe(
+            'Picked a piece.',
+        );
+        expect(describeStroke(totals({ tool: 'pick' }))).toBe(
+            'Nothing to pick.',
+        );
     });
 });

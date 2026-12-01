@@ -24,7 +24,7 @@ import { cellKey, insideGrid } from './state';
 import type { Block, EditorBuild } from './state';
 import type { ValidationLimits } from './validate';
 
-export type Tool = 'place' | 'remove' | 'rotate' | 'pick';
+export type Tool = 'place' | 'remove' | 'replace' | 'rotate' | 'pick';
 
 /** The limits the editor enforces while you build (config/builds.php). */
 export type EditorLimits = ValidationLimits & Pick<BuildLimits, 'steps'>;
@@ -42,6 +42,11 @@ export type PlaceResult = {
 
 export type RemoveResult = {
     removed: number;
+};
+
+export type ReplaceResult = {
+    replaced: number;
+    unchanged: number;
 };
 
 export type EditorState = {
@@ -70,6 +75,7 @@ export type EditorState = {
     // Blocks. Each takes the cell that was clicked; the UI decides which cell that is.
     place: (x: number, y: number, z: number) => PlaceResult;
     remove: (x: number, y: number, z: number) => RemoveResult;
+    replace: (x: number, y: number, z: number) => ReplaceResult;
     rotateAt: (x: number, y: number, z: number) => boolean;
     pick: (x: number, y: number, z: number) => boolean;
 
@@ -289,6 +295,61 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
                 commit(changes);
 
                 return { removed: changes.length };
+            },
+
+            replace: (x, y, z) => {
+                const { build, selectedPiece, brushHeight, brushWidth } = get();
+                const result: ReplaceResult = { replaced: 0, unchanged: 0 };
+
+                if (selectedPiece === null) {
+                    return result;
+                }
+
+                const changes: CellChange[] = [];
+
+                // The same box as place and remove. Only cells that already have a block
+                // change: an empty cell stays empty.
+                for (let dy = 0; dy < brushHeight; dy++) {
+                    for (let dx = 0; dx < brushWidth; dx++) {
+                        for (let dz = 0; dz < brushWidth; dz++) {
+                            if (
+                                !insideGrid(build.size, x + dx, y + dy, z + dz)
+                            ) {
+                                continue;
+                            }
+
+                            const key = cellKey(
+                                build.size,
+                                x + dx,
+                                y + dy,
+                                z + dz,
+                            );
+                            const block = build.blocks.get(key);
+
+                            if (block === undefined) {
+                                continue;
+                            }
+
+                            if (block.piece === selectedPiece) {
+                                result.unchanged++;
+                                continue;
+                            }
+
+                            // Only the piece changes: the block keeps its place, its
+                            // rotation and the step it belongs to.
+                            changes.push({
+                                key,
+                                before: block,
+                                after: { ...block, piece: selectedPiece },
+                            });
+                        }
+                    }
+                }
+
+                result.replaced = changes.length;
+                commit(changes);
+
+                return result;
             },
 
             rotateAt: (x, y, z) => {
