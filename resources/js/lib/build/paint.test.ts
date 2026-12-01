@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { createPainter } from './paint';
+import { createPainter, describeStroke } from './paint';
+import type { PaintTotals } from './paint';
 import type { Hover } from './picking';
 import { makeStore } from './store.helpers';
 
@@ -161,5 +162,43 @@ describe('a painter that was not started', () => {
 
         expect(painter.end()).toBe(null);
         expect(store.getState().build.blocks.size).toBe(0);
+    });
+});
+
+describe('describeStroke', () => {
+    const totals = (changes: Partial<PaintTotals>): PaintTotals => ({
+        tool: 'place',
+        placed: 0,
+        removed: 0,
+        rotated: 0,
+        picked: false,
+        skipped: 0,
+        ...changes,
+    });
+
+    it('says what was placed and skipped', () => {
+        expect(describeStroke(totals({ placed: 12 }))).toBe('Placed 12.');
+        expect(describeStroke(totals({ placed: 3, skipped: 2 }))).toBe(
+            'Placed 3, skipped 2.',
+        );
+    });
+
+    it('asks for a piece when nothing could be placed at all', () => {
+        expect(describeStroke(totals({}))).toBe('Choose a piece first.');
+    });
+
+    it('describes the other tools', () => {
+        expect(describeStroke(totals({ tool: 'remove', removed: 4 }))).toBe(
+            'Removed 4.',
+        );
+        expect(describeStroke(totals({ tool: 'remove' }))).toBe(
+            'Nothing to remove.',
+        );
+        expect(describeStroke(totals({ tool: 'pick', picked: true }))).toBe(
+            'Picked a piece.',
+        );
+        expect(describeStroke(totals({ tool: 'pick' }))).toBe(
+            'Nothing to pick.',
+        );
     });
 });

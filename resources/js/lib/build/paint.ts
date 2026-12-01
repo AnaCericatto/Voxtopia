@@ -126,3 +126,27 @@ export function createPainter(store: EditorStore) {
         },
     };
 }
+
+/** A short sentence about what a stroke did, for the status line. */
+export function describeStroke(totals: PaintTotals): string {
+    switch (totals.tool) {
+        case 'place':
+            if (totals.placed === 0 && totals.skipped === 0) {
+                return 'Choose a piece first.';
+            }
+
+            return totals.skipped > 0
+                ? `Placed ${totals.placed}, skipped ${totals.skipped}.`
+                : `Placed ${totals.placed}.`;
+        case 'remove':
+            return totals.removed > 0
+                ? `Removed ${totals.removed}.`
+                : 'Nothing to remove.';
+        case 'rotate':
+            return totals.rotated > 0
+                ? `Turned ${totals.rotated}.`
+                : 'Nothing to turn.';
+        case 'pick':
+            return totals.picked ? 'Picked a piece.' : 'Nothing to pick.';
+    }
+}
