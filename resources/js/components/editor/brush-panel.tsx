@@ -12,7 +12,10 @@ type StepperProps = {
     onChange: (value: number) => void;
 };
 
-/** A number with a big minus and plus button on each side. */
+/**
+ * A number with a big minus and plus button on each side. The number is a drop-down, so
+ * a big brush can jump straight back to 1 (and the other way round).
+ */
 function Stepper({ label, value, min, max, onChange }: StepperProps) {
     return (
         <div className="flex items-center gap-2">
@@ -26,12 +29,18 @@ function Stepper({ label, value, min, max, onChange }: StepperProps) {
             >
                 <Minus />
             </Button>
-            <output
-                className="w-8 text-center text-lg font-bold"
+            <select
                 aria-label={label}
+                value={value}
+                onChange={(event) => onChange(Number(event.target.value))}
+                className="h-10 w-16 rounded-md border-2 border-foreground bg-card px-2 text-center text-lg font-bold"
             >
-                {value}
-            </output>
+                {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((option) => (
+                    <option key={option} value={option}>
+                        {option}
+                    </option>
+                ))}
+            </select>
             <Button
                 variant="outline"
                 size="icon"

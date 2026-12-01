@@ -218,7 +218,9 @@ function SceneContents({ store, hover, updateHover }: SceneContentsProps) {
                 hover={hover}
                 brushHeight={brushHeight}
                 brushWidth={brushWidth}
-                brushed={tool === 'place' || tool === 'remove'}
+                brushed={
+                    tool === 'place' || tool === 'remove' || tool === 'replace'
+                }
                 size={size}
                 color={ghostColor}
             />

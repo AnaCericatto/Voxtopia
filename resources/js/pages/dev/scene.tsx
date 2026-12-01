@@ -47,7 +47,7 @@ export default function SceneDemo({ pieces, demo }: SceneDemoProps) {
     );
 
     return (
-        <div className="h-screen">
+        <div className="fixed inset-0">
             <Head title="Editor demo" />
 
             <EditorWorkspace

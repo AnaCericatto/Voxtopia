@@ -7,7 +7,7 @@ import type { PieceDescriptor } from '@/types';
 import { BrushPanel } from './brush-panel';
 import { HistoryBar } from './history-bar';
 import { LayerPanel } from './layer-panel';
-import { PieceBar } from './piece-bar';
+import { PiecePanel } from './piece-panel';
 import { Scene } from './scene';
 import { ToolPanel } from './tool-panel';
 import { useEditorShortcuts } from './use-editor-shortcuts';
@@ -21,16 +21,12 @@ type EditorWorkspaceProps = {
 };
 
 /**
- * The whole editor screen: history bar on top, tools on the left, the 3D view in the
- * middle and the pieces underneath. The editor page (M1.11) and the demo page both
- * render this, each with its own store.
+ * The whole editor screen: a slim bar on top, tools on the left, the pieces on the
+ * right and the 3D view in the middle. It fills its parent, so the parent must have a
+ * fixed height (the viewport, or the viewport minus a nav bar). Only the 3D view
+ * changes size.
  */
-export function EditorWorkspace({
-    store,
-    pieces,
-    limits,
-    stats = false,
-}: EditorWorkspaceProps) {
+export function EditorWorkspace({ store, pieces, limits, stats = false }: EditorWorkspaceProps) {
     const canvasArea = useRef<HTMLElement>(null);
     const [painter] = useState(() => createPainter(store));
     const [status, setStatus] = useState('');
@@ -38,12 +34,8 @@ export function EditorWorkspace({
     useEditorShortcuts(store, canvasArea);
 
     return (
-        <div className="flex h-full min-h-0 flex-col bg-background">
-            <HistoryBar
-                store={store}
-                maxBlocks={limits.blocks}
-                status={status}
-            />
+        <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-background">
+            <HistoryBar store={store} maxBlocks={limits.blocks} status={status} />
 
             <div className="flex min-h-0 flex-1">
                 <aside className="flex w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r-2 border-foreground bg-card p-3">
@@ -52,33 +44,32 @@ export function EditorWorkspace({
                     <LayerPanel store={store} />
                 </aside>
 
-                <main
-                    ref={canvasArea}
-                    className="relative min-h-0 min-w-0 flex-1"
-                >
-                    <Scene
-                        store={store}
-                        stats={stats}
-                        className="absolute inset-0"
-                        onStrokeStart={(hover) => painter.start(hover)}
-                        onStrokeMove={(hover) => painter.move(hover)}
-                        onStrokeEnd={() => {
-                            const totals = painter.end();
+                <main ref={canvasArea} className="relative min-h-0 min-w-0 flex-1">
+                    {/* The canvas fills whatever space is left, however big the window is. */}
+                    <div className="absolute inset-0">
+                        <Scene
+                            store={store}
+                            stats={stats}
+                            onStrokeStart={(hover) => painter.start(hover)}
+                            onStrokeMove={(hover) => painter.move(hover)}
+                            onStrokeEnd={() => {
+                                const totals = painter.end();
 
-                            if (totals !== null) {
-                                setStatus(describeStroke(totals));
-                            }
-                        }}
-                    />
+                                if (totals !== null) {
+                                    setStatus(describeStroke(totals));
+                                }
+                            }}
+                        />
+                    </div>
                 </main>
-            </div>
 
-            <PieceBar
-                store={store}
-                pieces={pieces}
-                maxPieces={limits.palette}
-                onMessage={setStatus}
-            />
+                <PiecePanel
+                    store={store}
+                    pieces={pieces}
+                    maxPieces={limits.palette}
+                    onMessage={setStatus}
+                />
+            </div>
         </div>
     );
 }
