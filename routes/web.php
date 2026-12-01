@@ -10,4 +10,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('builds', BuildController::class)->except('create');
 });
 
+// Temporary demo for the 3D scene. Local only.
+// Todo: Remove later
+if (app()->environment('local')) {
+    Route::inertia('dev/scene', 'dev/scene')->name('dev.scene');
+}
+
 require __DIR__.'/settings.php';

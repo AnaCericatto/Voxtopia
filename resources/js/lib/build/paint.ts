@@ -1,0 +1,128 @@
+import type { Cell, Hover } from './picking';
+import type { EditorStore, Tool } from './store';
+
+/** What a whole stroke did, so the UI can say "placed 12, skipped 2". */
+export type PaintTotals = {
+    tool: Tool;
+    placed: number;
+    removed: number;
+    rotated: number;
+    picked: boolean;
+    skipped: number;
+};
+
+type Stroke = {
+    tool: Tool;
+    /** The layer the stroke started on. Place and remove stay on it (see `move`). */
+    y: number;
+    visited: Set<string>;
+    totals: PaintTotals;
+};
+
+/**
+ * Turns "hold the left button and move" into store actions. The 3D view tells it which
+ * cell is under the mouse; the painter decides what that means for the current tool and
+ * groups the whole drag into one undo step.
+ */
+export function createPainter(store: EditorStore) {
+    let stroke: Stroke | null = null;
+
+    const apply = (current: Stroke, cell: Cell): void => {
+        const key = `${cell.x},${cell.y},${cell.z}`;
+
+        // Each cell is handled once per stroke, so moving back and forth does nothing new.
+        if (current.visited.has(key)) {
+            return;
+        }
+
+        current.visited.add(key);
+
+        const state = store.getState();
+        const { totals } = current;
+
+        switch (current.tool) {
+            case 'place': {
+                const result = state.place(cell.x, cell.y, cell.z);
+
+                totals.placed += result.placed;
+                totals.skipped +=
+                    result.skippedOccupied +
+                    result.skippedOutside +
+                    result.skippedLimit;
+                break;
+            }
+            case 'remove':
+                totals.removed += state.remove(cell.x, cell.y, cell.z).removed;
+                break;
+            case 'rotate':
+                if (state.rotateAt(cell.x, cell.y, cell.z)) {
+                    totals.rotated++;
+                }
+                break;
+            case 'pick':
+                totals.picked = state.pick(cell.x, cell.y, cell.z);
+                break;
+        }
+    };
+
+    return {
+        /** The button went down on a cell. */
+        start(hover: Hover): void {
+            const tool = store.getState().tool;
+
+            stroke = {
+                tool,
+                y: hover.cell.y,
+                visited: new Set(),
+                totals: {
+                    tool,
+                    placed: 0,
+                    removed: 0,
+                    rotated: 0,
+                    picked: false,
+                    skipped: 0,
+                },
+            };
+
+            // Picking changes nothing in the build, so it needs no stroke.
+            if (tool !== 'pick') {
+                store.getState().beginStroke();
+            }
+
+            apply(stroke, hover.cell);
+        },
+
+        /** The mouse moved to another cell with the button held. */
+        move(hover: Hover): void {
+            if (stroke === null || stroke.tool === 'pick') {
+                return;
+            }
+
+            // Placing and removing stay on the layer where the stroke began. Without
+            // this, pointing at the top of a block you just placed would start a tower,
+            // and pointing at the block under one you just removed would dig down.
+            if (
+                (stroke.tool === 'place' || stroke.tool === 'remove') &&
+                hover.cell.y !== stroke.y
+            ) {
+                return;
+            }
+
+            apply(stroke, hover.cell);
+        },
+
+        /** The button went up (or the mouse left the view). */
+        end(): PaintTotals | null {
+            if (stroke === null) {
+                return null;
+            }
+
+            store.getState().endStroke();
+
+            const totals = stroke.totals;
+            stroke = null;
+
+            return totals;
+        },
+    };
+}
