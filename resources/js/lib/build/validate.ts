@@ -103,7 +103,7 @@ function validateBlocks(
             // Every block is one whole cell for now (cubes). When shapes arrive,
             // the footprint of each piece replaces this single cell.
             if (inside) {
-                const cell = cellKey(size,x,y,z);
+                const cell = cellKey(size, x, y, z);
 
                 if (occupied.has(cell)) {
                     violations.push({ code: 'block_overlap', index });
