@@ -17,11 +17,17 @@ type PiecePanelProps = {
  * it also joins the build's palette (the limit is 32 per build). The grid scrolls on
  * its own, so any number of pieces fits without taking space from the canvas.
  */
-export function PiecePanel({ store, pieces, maxPieces, onMessage }: PiecePanelProps) {
+export function PiecePanel({
+    store,
+    pieces,
+    maxPieces,
+    onMessage,
+}: PiecePanelProps) {
     const palette = useStore(store, (state) => state.build.palette);
     const selected = useStore(store, (state) => state.selectedPiece);
 
-    const selectedPiece = selected === null ? null : (palette[selected] ?? null);
+    const selectedPiece =
+        selected === null ? null : (palette[selected] ?? null);
 
     const choose = (piece: PieceDescriptor) => {
         if (!store.getState().selectPiece(piece)) {
@@ -32,7 +38,9 @@ export function PiecePanel({ store, pieces, maxPieces, onMessage }: PiecePanelPr
     return (
         <aside className="flex w-64 shrink-0 flex-col gap-3 border-l-2 border-foreground bg-card p-3">
             <section>
-                <h2 className="text-xs font-bold tracking-wide uppercase">Pieces</h2>
+                <h2 className="text-xs font-bold tracking-wide uppercase">
+                    Pieces
+                </h2>
                 <p className="text-xs text-muted-foreground">
                     {palette.length} / {maxPieces} in this build
                 </p>
@@ -41,7 +49,10 @@ export function PiecePanel({ store, pieces, maxPieces, onMessage }: PiecePanelPr
             <div className="flex items-center gap-2 rounded-md border-2 border-foreground p-2">
                 <span
                     className="size-6 shrink-0 rounded border-2 border-foreground"
-                    style={{ backgroundColor: selectedPiece?.base_color ?? 'transparent' }}
+                    style={{
+                        backgroundColor:
+                            selectedPiece?.base_color ?? 'transparent',
+                    }}
                 />
                 <span className="truncate text-sm font-semibold">
                     {selectedPiece?.name ?? 'No piece selected'}

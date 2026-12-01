@@ -35,11 +35,13 @@ function Stepper({ label, value, min, max, onChange }: StepperProps) {
                 onChange={(event) => onChange(Number(event.target.value))}
                 className="h-10 w-16 rounded-md border-2 border-foreground bg-card px-2 text-center text-lg font-bold"
             >
-                {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((option) => (
-                    <option key={option} value={option}>
-                        {option}
-                    </option>
-                ))}
+                {Array.from({ length: max - min + 1 }, (_, i) => min + i).map(
+                    (option) => (
+                        <option key={option} value={option}>
+                            {option}
+                        </option>
+                    ),
+                )}
             </select>
             <Button
                 variant="outline"

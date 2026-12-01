@@ -83,6 +83,7 @@ describe('painting with the place tool', () => {
             tool: 'place',
             placed: 1,
             removed: 0,
+            replaced: 0,
             rotated: 0,
             picked: false,
             skipped: 1,
