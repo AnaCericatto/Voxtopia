@@ -4,10 +4,10 @@
 
 A web app to plan voxel builds in 2D and 3D, share them, and walk others through them step by step.
 
-**Status:** early development. Milestone M0 (foundations) is done: accounts, layout, database, tests and CI.
-The editor comes next. See the [design document](docs/Design%20Document.md) for the plan and the milestones.
+**Status:** early development. M0 (foundations) is done. M1 is in progress: the build format, validation, the builds API and the 3D editor work.
+Saving from the editor, "My builds" and the viewer come next. See the [design document](docs/Design%20Document.md) for the plan and the milestones.
 
-**Stack:** Laravel, Inertia, React, TypeScript, Tailwind, PostgreSQL, Pest, Vitest.
+**Stack:** Laravel, Inertia, React, TypeScript, Tailwind, three.js (react-three-fiber), Zustand, PostgreSQL, Pest, Vitest.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ The editor comes next. See the [design document](docs/Design%20Document.md) for 
 ```bash
 docker compose up -d      # start PostgreSQL and Mailpit
 composer setup            # install dependencies, create .env, app key, run migrations, build assets
-php artisan db:seed       # optional: create a test user
+php artisan db:seed       # the 32 official pieces (the editor needs them) and a test user
 composer dev              # start the app and the Vite dev server
 ```
 
@@ -44,6 +44,17 @@ If port 5432 is already used by another PostgreSQL, change the left side of the 
 
 To delete all local data and start over: `docker compose down -v`, then run the steps above again.
 
+## Project layout
+
+| Where                                                                         | What                                                                                           |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `app/Actions`, `app/Http`, `app/Models`, `app/Policies`, `app/Support/Builds` | Backend: save and create builds, controllers, validation (`BuildDataValidator`)                |
+| `resources/js/lib/build`                                                      | Editor logic without React: store, undo/redo, painting, picking, validation. Unit tested       |
+| `resources/js/components/editor`                                              | Editor screen: panels, shortcuts and the three.js scene                                        |
+| `resources/js/pages`                                                          | Inertia pages (one per route)                                                                  |
+| `tests/fixtures/build-validation.json`                                        | Test cases shared by the PHP and TypeScript validators                                         |
+| `docs`                                                                        | [Design document](docs/Design%20Document.md) and the [build data format](docs/build-format.md) |
+
 ## Checks
 
 ```bash
@@ -58,8 +69,8 @@ composer ci:check     # everything CI runs
 
 ## Contributing
 
-`main` is protected: work on a short branch and open a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
-Changes per release are listed in [CHANGELOG.md](CHANGELOG.md).
+`main` is protected: work on a short branch and open a pull request. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+Changes per release are listed in [CHANGELOG.md](.github/CHANGELOG.md).
 
 ## License
 

@@ -1,7 +1,7 @@
 # Voxtopia - Design Document
 
-Status: Work in progress (milestone M0, Foundations, almost done).
-Last edit: 24-11-2026
+Status: Work in progress (M0 done, M1 in progress, see section 12).
+Last edit: 30-11-2026
 
 ## 1. What is Voxtopia
 A web app to **plan voxel builds in 2D and 3D, share them, and walk others through them step by step**. Builds can be for a specific game (Minecraft, Pokopia, ...) or general. People create their own **pieces** (blocks and items), keep them private or share them, and discover builds through search, tags and likes.
@@ -18,8 +18,8 @@ A web app to **plan voxel builds in 2D and 3D, share them, and walk others throu
 | **Footprint** | Cells a piece occupies, `[w, h, d]`. A cube is `[1,1,1]`. Rotation swaps w and d. A piece always occupies **all** cells of its footprint, however thin it is inside |
 | **Official piece** | Template piece available to everyone, owned by a system account |
 | **Build** | A saved arrangement of pieces on a grid, plus optional steps |
-| **Palette** | The list of distinct pieces a build uses; blocks refer to it by index |
-| **Step** | A cut point in placement order: a step shows blocks `[0, end_index)` |
+| **Palette** | The list of piece ids a build refers to; blocks point to it by index. Saved palettes only keep pieces that at least one block uses |
+| **Step** | A numbered group of blocks (a stage of the build). Every block stores the number of the step it belongs to; the viewer shows steps 1 to n in order |
 | **Fallback** | The color-only version of a piece shown to viewers who may not see its images |
 | **Shape** | A building piece whose 3D form is generated from a template and parameters (or from custom parts) |
 | **Template** | A named generator of shape geometry (stairs, slab, roof, panel, post, fence, curved block) |
@@ -50,15 +50,14 @@ Backend layout
 - `app/Policies` who may do what. `app/Jobs` background work. `app/Support` small helpers.
 - Output shaping through API Resources so props sent to React are explicit (and never leak private data).
 
-Frontend layout (`resources/js`): the starter kit's `components`, `hooks`, `layouts`, `lib`, `pages`, `types`, plus our own
-`features/{editor,builds,library,profile,explore}`.
+Frontend layout (`resources/js`): the starter kit's `components`, `hooks`, `layouts`, `pages` and `types`, plus our own:
+- `lib/build`: the editor's logic, with no React in it (store, undo/redo, painting, picking, validation, serialize). It is what the tests cover.
+- `components/editor`: the editor's screen (panels, shortcuts and the three.js scene), which only reads and calls the store.
 
 Frontend stack
-- **Official Laravel React starter kit** (React, TypeScript, Inertia, Tailwind, shadcn/ui). Authentication is Laravel Fortify with
-  built-in login, registration, password reset, email verification and two-factor authentication (ADR 0008).
-  Fortify logic lives in `app/Actions/Fortify`. No teams, no WorkOS.
+- **Official Laravel React starter kit** (React, TypeScript, Inertia, Tailwind, shadcn/ui). Authentication is Laravel Fortify with built-in login, registration, password reset, email verification and two-factor authentication. Fortify logic lives in `app/Actions/Fortify`. No teams, no WorkOS.
 - **Wayfinder** (included in the kit) generates typed route functions at build time, so a wrong route name fails the build (and CI).
-- **Zustand** for editor state (grid, palette, tool, undo/redo). Everything else comes from Laravel through Inertia props.
+- **Zustand** for editor state (grid, palette, tool, undo/redo): one plain store per open build, created outside React and passed down as a prop (the 3D canvas cannot read React context). Everything else comes from Laravel through Inertia props.
 - **three.js** via react-three-fiber and drei for 3D; Canvas 2D for the plan view.
 - **Vite+** (`vp`) runs the build, lint, format and Vitest.
 
@@ -155,7 +154,6 @@ erDiagram
     int position
     string title
     string note
-    int end_index
   }
   BUILD_PIECES {
     ulid build_id FK
@@ -219,18 +217,13 @@ Pieces and builds have **separate** visibility enums on purpose: a piece can nev
 
 ### 5.3 Build data format (version 1)
 
-```json
-{
-  "version": 1,
-  "size": [32, 16, 32],
-  "palette": ["01J...ULID", "01J...ULID"],
-  "blocks": [[x, y, z, paletteIndex, rotation]]
-}
-```
+The format is documented in [build-format.md](build-format.md). In short:
 
-`blocks` stay in placement order (steps are cut points). The palette holds piece ids, **not** appearance.
-`version` lives in the JSON only (Postgres can query it with `data->>'version'`). There is no legacy format: when the format changes, bump `version` and add a migrator.
-Limits (config): max grid 64, max blocks 20,000, max palette 32, max steps 100, max builds per user 50.
+- `builds.data` (jsonb) holds `version`, `size {w, h, d}`, `palette` (piece ids) and `blocks`, each `[x, y, z, paletteIndex, rotation, step]`.
+- Steps are **not** in `data`: they are rows in `build_steps` (title, note), and each block stores the number of its step.
+- The palette holds piece ids, **not** appearance.
+- `version` lives in the JSON only (Postgres can query it with `data->>'version'`). There is no legacy format: when the format changes, bump `version` and add a migrator.
+- Limits (`config/builds.php`): grid 64 x 32 x 64, 20,000 blocks, 32 pieces per build, 100 steps, 50 builds per user.
 
 ## 6. Rules that matter
 
@@ -272,7 +265,7 @@ Textures are small (64-128 px) and drawn without smoothing.
 
 ### 7.1 Shapes
 
-A shape is a **list of parts**; templates are generators that turn parameters into parts, and a custom model is a hand-made list (ADR 0010).
+A shape is a **list of parts**; templates are generators that turn parameters into parts, and a custom model is a hand-made list.
 One renderer draws all of them.
 
 Common parameters: `size` `[w, h, d]` in cells (per-template limits), `inverted` (upside down) and `mirrored` (left/right).
@@ -300,7 +293,7 @@ Rules
 - Cubes: a flat tile in `base_color` (average color of the texture when there is one).
 - Shapes: a small **top-down render of the 3D geometry**, generated once and cached per piece. This works for templates and custom parts alike. Roofs and stairs show their slope or steps naturally.
 - Decor: the footprint is drawn as a tile tinted with `base_color` and a dashed outline. The image is drawn **once**, centered and scaled to fit (not repeated per cell). A small badge shows height (for example "x2").
-- For pieces the viewer may not see (rule R2) a generic icon or the flat-color fallback is used. When cells are too small to read, only the tinted tile is drawn.
+- For pieces the viewer may not see a generic icon or the flat-color fallback is used. When cells are too small to read, only the tinted tile is drawn.
 
 ### 7.3 Piece Studio (create / edit view)
 
@@ -311,7 +304,7 @@ A dedicated screen with a live 3D preview next to the form, so the author sees t
 - Center: 3D preview with orbit controls and optional turntable.
 - Extra previews: **tiling view** (cube repeated on a 3x3 floor or wall, to judge seamless textures), **plan view**, **fallback view** (what others see if the piece is private), and a footprint grid.
 - Live checks: image size and transparency, average color computed immediately.
-- Save: "Save piece", or "Save as new version" when a build already uses it (rule R1).
+- Save: "Save piece", or "Save as new version" when a build already uses it.
 - The Studio, the editor and the viewer draw pieces with the **same component** (one `PieceMesh`), so the preview matches what builds show.
 - Milestones: M4 (cubes), M5 (shapes), M6 (decor). The **Shape Studio** (editing parts directly) comes in M8.
 
@@ -319,7 +312,7 @@ A dedicated screen with a live 3D preview next to the form, so the author sees t
 
 Search page filters: `q` (title), `author`, `tags[]`, `game`. Sort: newest, most liked, most blocks. Paginated.
 Start with SQL (indexes on `visibility + created_at`, `+ likes_count`, `+ block_count`, `game_id`; `pg_trgm` for fuzzy titles).
-Adopt a search engine (Meilisearch / Typesense) only if measured need appears. Record that decision in an ADR when it happens.
+Adopt a search engine (Meilisearch / Typesense) only if measured need appears.
 Tags are lowercase slugs, capped per item, user-created.
 
 ## 9. Uploads and safety
@@ -350,7 +343,7 @@ Rule: each feature PR includes its tests. CI must be green to merge.
 - Branch protection on `main`: require the CI checks.
 - Tag each milestone (`v0.1.0`, ...), keep a `CHANGELOG.md`.
 - Never commit secrets. Keep `.env.example` current. Use the GitHub noreply email for commits.
-- Definition of done: tests added, CI green, docs/ADR updated if a decision changed, no TODO without an issue.
+- Definition of done: tests added, CI green, docs updated if a decision changed, no TODO without an issue.
 
 ## 12. Milestones
 
@@ -367,4 +360,4 @@ Rule: each feature PR includes its tests. CI must be green to merge.
 | M8 | Shape modeler | Users assemble their own parts (box, wedge, cylinder, cone, profile) |
 | M9 | AI | Photo → shape plan → build, using cubes and shapes |
 
-
+**Progress.** M0 is done (tag v0.0.1). M1 is in progress. Done: official pieces, build data format and validation (PHP and TypeScript), the builds API, and the 3D editor (tools, brushes, layers, undo/redo, piece panel). Missing: the editor page with Save, My builds and the New build dialog, the 2D plan view, the steps panel, the viewer, and the release. Until the editor page exists, the editor can be tried at `/dev/scene` (local only).

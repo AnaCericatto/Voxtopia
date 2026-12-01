@@ -1,7 +1,7 @@
 # Build data format, version 1
 
 The `data` column of `builds` (jsonb) and the `data` field sent by the editor. Steps are not part of it: they live in
-`build_steps` (ADR 0011) and travel next to `data` in the save payload as `steps: [{ title, note }]`.
+`build_steps` and travel next to `data` in the save payload as `steps: [{ title, note }]`.
 
 ​```json
 {

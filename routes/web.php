@@ -14,13 +14,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('builds', BuildController::class)->except('create');
 });
 
-// Temporary demo for the 3D scene. Local only.
-// Todo: Remove later
-if (app()->environment('local')) {
-    Route::inertia('dev/scene', 'dev/scene')->name('dev.scene');
-}
-
-// Temporary editor demo (M1.9/M1.10). Local only; removed in M1.11.
+// Temporary editor demo. Local only; removed in M1.11.
 if (app()->environment('local')) {
     Route::get('dev/scene', fn (Request $request) => Inertia::render('dev/scene', [
         'pieces' => PieceResource::collection(
