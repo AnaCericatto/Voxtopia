@@ -307,6 +307,92 @@ describe('remove', () => {
     });
 });
 
+describe('replace', () => {
+    /** Two steps, a block of piece 0 in step 0 and one in step 1, selected piece 1. */
+    function withBlocks() {
+        const store = makeStore({ steps: 2 });
+        store.getState().place(0, 0, 0);
+        store.getState().setCurrentStep(1);
+        store.getState().place(1, 0, 0);
+        store.getState().setCurrentStep(0);
+        store.getState().selectPiece(piece(2)); // palette index 1
+
+        return store;
+    }
+
+    it('changes the piece and keeps the step of each block', () => {
+        const store = withBlocks();
+
+        store.getState().setBrushWidth(2);
+        const result = store.getState().replace(0, 0, 0);
+
+        expect(result).toEqual({ replaced: 2, unchanged: 0 });
+
+        const blocks = [...store.getState().build.blocks.values()].sort(
+            (a, b) => a.x - b.x,
+        );
+
+        expect(blocks.map((b) => [b.piece, b.step])).toEqual([
+            [1, 0],
+            [1, 1],
+        ]);
+    });
+
+    it('keeps the rotation of the block', () => {
+        const store = makeStore();
+        store.getState().place(0, 0, 0);
+        store.getState().rotateAt(0, 0, 0);
+        store.getState().selectPiece(piece(2));
+
+        store.getState().replace(0, 0, 0);
+
+        expect(store.getState().build.blocks.get(0)?.rotation).toBe(1);
+    });
+
+    it('never adds a block to an empty cell', () => {
+        const store = withBlocks();
+        store.getState().setBrushWidth(3);
+        store.getState().setBrushHeight(2);
+
+        store.getState().replace(0, 0, 0);
+
+        expect(store.getState().build.blocks.size).toBe(2);
+    });
+
+    it('counts the blocks that already are the selected piece', () => {
+        const store = makeStore();
+        store.getState().place(0, 0, 0);
+
+        const result = store.getState().replace(0, 0, 0);
+
+        expect(result).toEqual({ replaced: 0, unchanged: 1 });
+        expect(store.getState().canUndo).toBe(true); // only the place before
+    });
+
+    it('does nothing before a piece is chosen', () => {
+        const store = makeStore({ palette: [] });
+
+        expect(store.getState().replace(0, 0, 0)).toEqual({
+            replaced: 0,
+            unchanged: 0,
+        });
+    });
+
+    it('is one undo step for the whole brush', () => {
+        const store = withBlocks();
+        store.getState().setBrushWidth(2);
+        store.getState().replace(0, 0, 0);
+
+        store.getState().undo();
+
+        const pieces = [...store.getState().build.blocks.values()].map(
+            (b) => b.piece,
+        );
+
+        expect(pieces).toEqual([0, 0]);
+    });
+});
+
 describe('rotation (Q1)', () => {
     it('turns a block a quarter turn at a time', () => {
         const store = makeStore();

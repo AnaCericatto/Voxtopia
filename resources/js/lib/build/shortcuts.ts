@@ -1,7 +1,7 @@
 import type { EditorStore } from './store';
 
 export type ShortcutAction =
-    | { type: 'tool'; tool: 'place' | 'remove' | 'pick' }
+    | { type: 'tool'; tool: 'place' | 'remove' | 'replace' | 'pick' }
     | { type: 'layer'; delta: 1 | -1 }
     | { type: 'undo' }
     | { type: 'redo' };
@@ -48,6 +48,8 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
             return { type: 'tool', tool: 'place' };
         case 'e':
             return { type: 'tool', tool: 'remove' };
+        case 'r':
+            return { type: 'tool', tool: 'replace' };
         case 'i':
             return { type: 'tool', tool: 'pick' };
         case '[':

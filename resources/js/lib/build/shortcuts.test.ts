@@ -18,6 +18,10 @@ describe('shortcutFor', () => {
         expect(shortcutFor(key('b'))).toEqual({ type: 'tool', tool: 'place' });
         expect(shortcutFor(key('E'))).toEqual({ type: 'tool', tool: 'remove' });
         expect(shortcutFor(key('i'))).toEqual({ type: 'tool', tool: 'pick' });
+        expect(shortcutFor(key('r'))).toEqual({
+            type: 'tool',
+            tool: 'replace',
+        });
     });
 
     it('moves the layer with [ and ] or Page Down and Page Up', () => {
@@ -52,7 +56,6 @@ describe('shortcutFor', () => {
         expect(shortcutFor(key('b', { ctrlKey: true }))).toBe(null);
         expect(shortcutFor(key('e', { altKey: true }))).toBe(null);
         expect(shortcutFor(key('B', { shiftKey: true }))).toBe(null);
-        expect(shortcutFor(key('r'))).toBe(null);
         expect(shortcutFor(key('t'))).toBe(null);
         expect(shortcutFor(key('Enter'))).toBe(null);
     });

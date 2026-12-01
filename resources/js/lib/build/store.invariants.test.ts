@@ -48,7 +48,7 @@ describe('the store never produces invalid data', () => {
             const y = int(7) - 1;
             const z = int(8) - 1;
 
-            switch (int(14)) {
+            switch (int(16)) {
                 case 0:
                 case 1:
                 case 2:
@@ -85,6 +85,9 @@ describe('the store never produces invalid data', () => {
                     break;
                 case 14:
                     getState().setBrushWidth(int(5));
+                    break;
+                case 15:
+                    getState().replace(x, y, z);
                     break;
                 default:
                     if (random() < 0.5) {
