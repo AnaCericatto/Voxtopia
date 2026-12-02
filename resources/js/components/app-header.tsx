@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutGrid, Menu } from 'lucide-react';
+import { Box, Menu } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
@@ -27,20 +27,17 @@ import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
-import { dashboard, home, login, register } from '@/routes';
+import { home, login, register } from '@/routes';
+import { index as buildsIndex } from '@/routes/builds';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
     breadcrumbs?: BreadcrumbItem[];
 };
 
-// Signed-in links. Explore and My builds arrive in later milestones.
+// Signed-in links. Explore arrives in a later milestone.
 const memberNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
+    { title: 'My builds', href: buildsIndex(), icon: Box },
 ];
 
 const activeItemStyles =
@@ -118,7 +115,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                     </div>
 
                     <Link
-                        href={isGuest ? home() : dashboard()}
+                        href={isGuest ? home() : buildsIndex()}
                         prefetch
                         className="flex items-center space-x-2"
                     >
