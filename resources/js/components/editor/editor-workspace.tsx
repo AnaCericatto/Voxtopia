@@ -83,9 +83,7 @@ export function EditorWorkspace({
                                         'border-r-2 border-foreground',
                                 )}
                             >
-                               
-
-                                 <Scene
+                                <Scene
                                     store={store}
                                     stats={stats}
                                     onStrokeStart={strokeStart}
@@ -102,7 +100,7 @@ export function EditorWorkspace({
                             )}
                         >
                             <div className="absolute inset-0">
-                                 <PlanCanvas
+                                <PlanCanvas
                                     store={store}
                                     onStrokeStart={strokeStart}
                                     onStrokeMove={strokeMove}
