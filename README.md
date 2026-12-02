@@ -67,6 +67,10 @@ composer ci:check     # everything CI runs
 
 `composer lint` and `npm run check:fix` fix style problems automatically.
 
+## Try it
+
+Run `docker compose up -d`, `composer setup`, `php artisan db:seed` and `composer dev`. Then register or log in with `test@example.com` / `password`, press **New build**, choose a size and the editor opens. Press **Save** (or Ctrl+S) to keep your work. Your builds are listed under **My builds**.
+
 ## Contributing
 
 `main` is protected: work on a short branch and open a pull request. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).

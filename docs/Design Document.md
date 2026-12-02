@@ -360,4 +360,5 @@ Rule: each feature PR includes its tests. CI must be green to merge.
 | M8 | Shape modeler | Users assemble their own parts (box, wedge, cylinder, cone, profile) |
 | M9 | AI | Photo → shape plan → build, using cubes and shapes |
 
-**Progress.** M0 is done (tag v0.0.1). M1 is in progress. Done: official pieces, build data format and validation (PHP and TypeScript), the builds API, and the 3D editor (tools, brushes, layers, undo/redo, piece panel). Missing: the editor page with Save, My builds and the New build dialog, the 2D plan view, the steps panel, the viewer, and the release. Until the editor page exists, the editor can be tried at `/dev/scene` (local only).
+**Progress.** M0 is done (tag v0.0.1). M1 is in progress. Done: official pieces, build data format and validation (PHP and TypeScript), the builds API, and the 3D editor (tools, brushes, layers, undo/redo, piece panel).My builds, New build, editor page with Save.
+ Missing: The 2D plan view, the steps panel, the viewer, and the release. Until the editor page exists, the editor can be tried at `/dev/scene` (local only).
