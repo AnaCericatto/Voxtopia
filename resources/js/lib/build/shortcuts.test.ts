@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { applyShortcut, shortcutFor, wheelStep } from './shortcuts';
+import {
+    applyShortcut,
+    isSaveShortcut,
+    shortcutFor,
+    wheelStep,
+} from './shortcuts';
 import type { KeyInput } from './shortcuts';
 import { makeStore } from './store.helpers';
 
@@ -108,5 +113,26 @@ describe('wheelStep', () => {
 
     it('does nothing without movement', () => {
         expect(wheelStep(0, 0)).toBe(0);
+    });
+});
+
+describe('isSaveShortcut', () => {
+    it('is Ctrl+S or Cmd+S, upper or lower case', () => {
+        expect(isSaveShortcut(key('s', { ctrlKey: true }))).toBe(true);
+        expect(isSaveShortcut(key('S', { metaKey: true }))).toBe(true);
+    });
+
+    it('is not a plain S, nor with Shift or Alt', () => {
+        expect(isSaveShortcut(key('s'))).toBe(false);
+        expect(
+            isSaveShortcut(key('s', { ctrlKey: true, shiftKey: true })),
+        ).toBe(false);
+        expect(isSaveShortcut(key('s', { ctrlKey: true, altKey: true }))).toBe(
+            false,
+        );
+    });
+
+    it('is not one of the editor shortcuts', () => {
+        expect(shortcutFor(key('s', { ctrlKey: true }))).toBeNull();
     });
 });

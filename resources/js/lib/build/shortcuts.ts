@@ -63,6 +63,15 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
     }
 }
 
+export function isSaveShortcut(input: KeyInput): boolean {
+    return (
+        (input.ctrlKey || input.metaKey) &&
+        !input.shiftKey &&
+        !input.altKey &&
+        input.key.toLowerCase() === 's'
+    );
+}
+
 /** Runs a shortcut on the store. */
 export function applyShortcut(
     store: EditorStore,
