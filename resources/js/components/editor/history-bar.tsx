@@ -1,8 +1,9 @@
 import { Redo2, Undo2 } from 'lucide-react';
 import { useStore } from 'zustand';
-
 import { Button } from '@/components/ui/button';
 import type { EditorStore } from '@/lib/build/store';
+import { ViewSwitch } from './view-switch';
+import type { EditorView } from './view-switch';
 
 type HistoryBarProps = {
     store: EditorStore;
@@ -10,10 +11,18 @@ type HistoryBarProps = {
     maxBlocks: number;
     /** What the last stroke did, like "Placed 12, skipped 2." */
     status: string;
+    view: EditorView;
+    onViewChange: (view: EditorView) => void;
 };
 
 /** The slim bar above the canvas: undo, redo, the block counter and the last message. */
-export function HistoryBar({ store, maxBlocks, status }: HistoryBarProps) {
+export function HistoryBar({
+    store,
+    maxBlocks,
+    status,
+    view,
+    onViewChange,
+}: HistoryBarProps) {
     const canUndo = useStore(store, (state) => state.canUndo);
     const canRedo = useStore(store, (state) => state.canRedo);
     const blocks = useStore(store, (state) => state.build.blocks.size);
@@ -52,6 +61,8 @@ export function HistoryBar({ store, maxBlocks, status }: HistoryBarProps) {
             >
                 {status}
             </span>
+
+            <ViewSwitch view={view} onChange={onViewChange} />
         </div>
     );
 }

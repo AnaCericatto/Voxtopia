@@ -1,9 +1,7 @@
 import { useRef, useState } from 'react';
-
 import { createPainter, describeStroke } from '@/lib/build/paint';
 import type { EditorLimits, EditorStore } from '@/lib/build/store';
 import type { PieceDescriptor } from '@/types';
-
 import { BrushPanel } from './brush-panel';
 import { HistoryBar } from './history-bar';
 import { LayerPanel } from './layer-panel';
@@ -11,6 +9,10 @@ import { PiecePanel } from './piece-panel';
 import { Scene } from './scene';
 import { ToolPanel } from './tool-panel';
 import { useEditorShortcuts } from './use-editor-shortcuts';
+import type { Hover } from '@/lib/build/picking';
+import { cn } from '@/lib/utils';
+import { PlanCanvas } from './plan-canvas';
+import type { EditorView } from './view-switch';
 
 type EditorWorkspaceProps = {
     store: EditorStore;
@@ -35,8 +37,20 @@ export function EditorWorkspace({
     const canvasArea = useRef<HTMLElement>(null);
     const [painter] = useState(() => createPainter(store));
     const [status, setStatus] = useState('');
+    const [view, setView] = useState<EditorView>('3d');
 
     useEditorShortcuts(store, canvasArea);
+
+    // Both views report their strokes here, so one painter serves them both.
+    const strokeStart = (hover: Hover) => painter.start(hover);
+    const strokeMove = (hover: Hover) => painter.move(hover);
+    const strokeEnd = () => {
+        const totals = painter.end();
+
+        if (totals !== null) {
+            setStatus(describeStroke(totals));
+        }
+    };
 
     return (
         <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-background">
@@ -44,6 +58,8 @@ export function EditorWorkspace({
                 store={store}
                 maxBlocks={limits.blocks}
                 status={status}
+                view={view}
+                onViewChange={setView}
             />
 
             <div className="flex min-h-0 flex-1">
@@ -57,21 +73,43 @@ export function EditorWorkspace({
                     ref={canvasArea}
                     className="relative min-h-0 min-w-0 flex-1"
                 >
-                    {/* The canvas fills whatever space is left, however big the window is. */}
-                    <div className="absolute inset-0">
-                        <Scene
-                            store={store}
-                            stats={stats}
-                            onStrokeStart={(hover) => painter.start(hover)}
-                            onStrokeMove={(hover) => painter.move(hover)}
-                            onStrokeEnd={() => {
-                                const totals = painter.end();
+                    {/* The views fill whatever space is left, however big the window is. */}
+                    <div className="absolute inset-0 flex">
+                        {view !== '2d' && (
+                            <div
+                                className={cn(
+                                    'relative min-w-0 flex-1',
+                                    view === 'split' &&
+                                        'border-r-2 border-foreground',
+                                )}
+                            >
+                               
 
-                                if (totals !== null) {
-                                    setStatus(describeStroke(totals));
-                                }
-                            }}
-                        />
+                                 <Scene
+                                    store={store}
+                                    stats={stats}
+                                    onStrokeStart={strokeStart}
+                                    onStrokeMove={strokeMove}
+                                    onStrokeEnd={strokeEnd}
+                                />
+                            </div>
+                        )}
+
+                        <div
+                            className={cn(
+                                'relative min-w-0 flex-1',
+                                view === '3d' && 'hidden',
+                            )}
+                        >
+                            <div className="absolute inset-0">
+                                 <PlanCanvas
+                                    store={store}
+                                    onStrokeStart={strokeStart}
+                                    onStrokeMove={strokeMove}
+                                    onStrokeEnd={strokeEnd}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </main>
 
