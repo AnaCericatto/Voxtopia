@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { dashboard, register } from '@/routes';
+import { register } from '@/routes';
+import { index as buildsIndex } from '@/routes/builds';
 
 export default function Welcome() {
     const { auth, name } = usePage().props;
@@ -20,7 +21,7 @@ export default function Welcome() {
 
                 <Button asChild size="lg">
                     {auth.user ? (
-                        <Link href={dashboard()}>Go to your dashboard</Link>
+                        <Link href={buildsIndex()}>Go to your builds</Link>
                     ) : (
                         <Link href={register()}>Create a free account</Link>
                     )}
