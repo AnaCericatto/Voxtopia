@@ -84,6 +84,7 @@ describe('painting with the place tool', () => {
             placed: 1,
             removed: 0,
             replaced: 0,
+            assigned: 0,
             rotated: 0,
             picked: false,
             skipped: 1,
@@ -205,6 +206,7 @@ describe('describeStroke', () => {
         placed: 0,
         removed: 0,
         replaced: 0,
+        assigned: 0,
         rotated: 0,
         picked: false,
         skipped: 0,
@@ -241,5 +243,47 @@ describe('describeStroke', () => {
         expect(describeStroke(totals({ tool: 'pick' }))).toBe(
             'Nothing to pick.',
         );
+    });
+
+    it('says how many blocks moved to the step', () => {
+        expect(describeStroke(totals({ tool: 'assign', assigned: 4 }))).toBe(
+            'Moved 4 to this step.',
+        );
+        expect(describeStroke(totals({ tool: 'assign' }))).toBe(
+            'Nothing to move.',
+        );
+    });
+});
+
+describe('painting with the assign tool', () => {
+    it('moves every block the mouse passes into the current step', () => {
+        const store = makeStore({ steps: 2 });
+
+        store.getState().setBrushWidth(1);
+        store.getState().place(0, 0, 0);
+        store.getState().place(1, 0, 0);
+        store.getState().place(2, 0, 0);
+        store.getState().setCurrentStep(1);
+        store.getState().setTool('assign');
+
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0, 'outline'));
+        painter.move(at(1, 0, 0, 'outline'));
+        const totals = painter.end();
+
+        const steps = [...store.getState().build.blocks.values()]
+            .sort((a, b) => a.x - b.x)
+            .map((block) => block.step);
+
+        expect(steps).toEqual([1, 1, 0]);
+        expect(totals?.assigned).toBe(2);
+
+        // The whole drag is one undo.
+        store.getState().undo();
+
+        expect(
+            [...store.getState().build.blocks.values()].map((b) => b.step),
+        ).toEqual([0, 0, 0]);
     });
 });

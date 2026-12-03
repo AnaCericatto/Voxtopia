@@ -7,6 +7,7 @@ export type PaintTotals = {
     placed: number;
     removed: number;
     replaced: number;
+    assigned: number;
     rotated: number;
     picked: boolean;
     skipped: number;
@@ -62,6 +63,13 @@ export function createPainter(store: EditorStore) {
                     cell.z,
                 ).replaced;
                 break;
+            case 'assign':
+                totals.assigned += state.assignAt(
+                    cell.x,
+                    cell.y,
+                    cell.z,
+                ).assigned;
+                break;
             case 'rotate':
                 if (state.rotateAt(cell.x, cell.y, cell.z)) {
                     totals.rotated++;
@@ -87,6 +95,7 @@ export function createPainter(store: EditorStore) {
                     placed: 0,
                     removed: 0,
                     replaced: 0,
+                    assigned: 0,
                     rotated: 0,
                     picked: false,
                     skipped: 0,
@@ -155,6 +164,10 @@ export function describeStroke(totals: PaintTotals): string {
             return totals.replaced > 0
                 ? `Replaced ${totals.replaced}.`
                 : 'Nothing to replace.';
+        case 'assign':
+            return totals.assigned > 0
+                ? `Moved ${totals.assigned} to this step.`
+                : 'Nothing to move.';
         case 'rotate':
             return totals.rotated > 0
                 ? `Turned ${totals.rotated}.`

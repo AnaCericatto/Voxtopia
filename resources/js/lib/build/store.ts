@@ -23,8 +23,24 @@ import { serialize } from './serialize';
 import { cellKey, insideGrid } from './state';
 import type { Block, EditorBuild } from './state';
 import type { ValidationLimits } from './validate';
+import { isStepShown, lastShownStep } from './steps';
 
-export type Tool = 'place' | 'remove' | 'replace' | 'rotate' | 'pick';
+export type Tool =
+    | 'place'
+    | 'remove'
+    | 'replace'
+    | 'rotate'
+    | 'pick'
+    | 'assign';
+
+export function usesBrush(tool: Tool): boolean {
+    return (
+        tool === 'place' ||
+        tool === 'remove' ||
+        tool === 'replace' ||
+        tool === 'assign'
+    );
+}
 
 /** The limits the editor enforces while you build (config/builds.php). */
 export type EditorLimits = ValidationLimits & Pick<BuildLimits, 'steps'>;
@@ -32,11 +48,8 @@ export type EditorLimits = ValidationLimits & Pick<BuildLimits, 'steps'>;
 /** What a place action did, so the UI can say "3 cells were skipped". */
 export type PlaceResult = {
     placed: number;
-    /** Cells that already had a block. */
     skippedOccupied: number;
-    /** Cells above the top of the grid, or outside it. */
     skippedOutside: number;
-    /** Cells that would have gone over the block limit. */
     skippedLimit: number;
 };
 
@@ -49,33 +62,34 @@ export type ReplaceResult = {
     unchanged: number;
 };
 
+export type AssignResult = {
+    assigned: number;
+    unchanged: number;
+};
+
 export type EditorState = {
     title: string;
     build: EditorBuild;
-    /** The step new blocks go to. Can be any step, not only the last. */
     currentStep: number;
-    /** Index in the palette, or null before a piece is chosen. */
     selectedPiece: number | null;
-    /** The rotation new blocks get. */
     rotation: Rotation;
     tool: Tool;
-    /** The layer shown and edited, shared by the 2D and the 3D view. */
     layer: number;
-    /** How many layers a click places or removes (1 = a single block). */
     brushHeight: number;
     brushWidth: number;
-    /** True when there are changes that are not saved. */
     dirty: boolean;
     history: History;
     canUndo: boolean;
     canRedo: boolean;
 
     hideAboveLayer: boolean;
+    hideLaterSteps: boolean;
 
     // Blocks. Each takes the cell that was clicked; the UI decides which cell that is.
     place: (x: number, y: number, z: number) => PlaceResult;
     remove: (x: number, y: number, z: number) => RemoveResult;
     replace: (x: number, y: number, z: number) => ReplaceResult;
+    assignAt: (x: number, y: number, z: number) => AssignResult;
     rotateAt: (x: number, y: number, z: number) => boolean;
     pick: (x: number, y: number, z: number) => boolean;
 
@@ -86,6 +100,7 @@ export type EditorState = {
     setBrushHeight: (height: number) => void;
     setBrushWidth: (width: number) => void;
     setHideAboveLayer: (hide: boolean) => void;
+    setHideLaterSteps: (hide: boolean) => void;
     setRotation: (rotation: Rotation) => void;
     turnRotation: () => void;
 
@@ -174,6 +189,43 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
         const clamp = (value: number, min: number, max: number): number =>
             Math.min(Math.max(Math.trunc(value), min), max);
 
+        const isShown = (block: Block): boolean => {
+            const { hideLaterSteps, currentStep } = get();
+
+            return isStepShown(
+                block.step,
+                lastShownStep(hideLaterSteps, currentStep),
+            );
+        };
+
+        const brushBlocks = (
+            x: number,
+            y: number,
+            z: number,
+        ): { key: number; block: Block }[] => {
+            const { build, brushHeight, brushWidth } = get();
+            const found: { key: number; block: Block }[] = [];
+
+            for (let dy = 0; dy < brushHeight; dy++) {
+                for (let dx = 0; dx < brushWidth; dx++) {
+                    for (let dz = 0; dz < brushWidth; dz++) {
+                        if (!insideGrid(build.size, x + dx, y + dy, z + dz)) {
+                            continue;
+                        }
+
+                        const key = cellKey(build.size, x + dx, y + dy, z + dz);
+                        const block = build.blocks.get(key);
+
+                        if (block !== undefined && isShown(block)) {
+                            found.push({ key, block });
+                        }
+                    }
+                }
+            }
+
+            return found;
+        };
+
         return {
             title: options.title,
             build: options.build,
@@ -185,6 +237,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             brushHeight: 1,
             brushWidth: 1,
             hideAboveLayer: false,
+            hideLaterSteps: false,
             dirty: false,
             ...withHistory(emptyHistory),
 
@@ -261,36 +314,13 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             },
 
             remove: (x, y, z) => {
-                const { build, brushHeight, brushWidth } = get();
-                const changes: CellChange[] = [];
-
-                for (let dy = 0; dy < brushHeight; dy++) {
-                    for (let dx = 0; dx < brushWidth; dx++) {
-                        for (let dz = 0; dz < brushWidth; dz++) {
-                            if (
-                                !insideGrid(build.size, x + dx, y + dy, z + dz)
-                            ) {
-                                continue;
-                            }
-
-                            const key = cellKey(
-                                build.size,
-                                x + dx,
-                                y + dy,
-                                z + dz,
-                            );
-                            const block = build.blocks.get(key);
-
-                            if (block !== undefined) {
-                                changes.push({
-                                    key,
-                                    before: block,
-                                    after: undefined,
-                                });
-                            }
-                        }
-                    }
-                }
+                const changes: CellChange[] = brushBlocks(x, y, z).map(
+                    ({ key, block }) => ({
+                        key,
+                        before: block,
+                        after: undefined,
+                    }),
+                );
 
                 commit(changes);
 
@@ -298,7 +328,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             },
 
             replace: (x, y, z) => {
-                const { build, selectedPiece, brushHeight, brushWidth } = get();
+                const { selectedPiece } = get();
                 const result: ReplaceResult = { replaced: 0, unchanged: 0 };
 
                 if (selectedPiece === null) {
@@ -309,44 +339,47 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
 
                 // The same box as place and remove. Only cells that already have a block
                 // change: an empty cell stays empty.
-                for (let dy = 0; dy < brushHeight; dy++) {
-                    for (let dx = 0; dx < brushWidth; dx++) {
-                        for (let dz = 0; dz < brushWidth; dz++) {
-                            if (
-                                !insideGrid(build.size, x + dx, y + dy, z + dz)
-                            ) {
-                                continue;
-                            }
-
-                            const key = cellKey(
-                                build.size,
-                                x + dx,
-                                y + dy,
-                                z + dz,
-                            );
-                            const block = build.blocks.get(key);
-
-                            if (block === undefined) {
-                                continue;
-                            }
-
-                            if (block.piece === selectedPiece) {
-                                result.unchanged++;
-                                continue;
-                            }
-
-                            // Only the piece changes: the block keeps its place, its
-                            // rotation and the step it belongs to.
-                            changes.push({
-                                key,
-                                before: block,
-                                after: { ...block, piece: selectedPiece },
-                            });
-                        }
+                for (const { key, block } of brushBlocks(x, y, z)) {
+                    if (block.piece === selectedPiece) {
+                        result.unchanged++;
+                        continue;
                     }
+
+                    // Only the piece changes: the block keeps its place, its rotation
+                    // and the step it belongs to.
+                    changes.push({
+                        key,
+                        before: block,
+                        after: { ...block, piece: selectedPiece },
+                    });
                 }
 
                 result.replaced = changes.length;
+                commit(changes);
+
+                return result;
+            },
+
+            assignAt: (x, y, z) => {
+                const { currentStep } = get();
+                const result: AssignResult = { assigned: 0, unchanged: 0 };
+                const changes: CellChange[] = [];
+
+                for (const { key, block } of brushBlocks(x, y, z)) {
+                    if (block.step === currentStep) {
+                        result.unchanged++;
+                        continue;
+                    }
+
+                    // Only the step changes. Like any other change, one undo brings it back.
+                    changes.push({
+                        key,
+                        before: block,
+                        after: { ...block, step: currentStep },
+                    });
+                }
+
+                result.assigned = changes.length;
                 commit(changes);
 
                 return result;
@@ -362,7 +395,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
                 const key = cellKey(build.size, x, y, z);
                 const block = build.blocks.get(key);
 
-                if (block === undefined) {
+                if (block === undefined || !isShown(block)) {
                     return false;
                 }
 
@@ -385,7 +418,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
 
                 const block = build.blocks.get(cellKey(build.size, x, y, z));
 
-                if (block === undefined) {
+                if (block === undefined || !isShown(block)) {
                     return false;
                 }
 
@@ -437,6 +470,8 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
                 set({ brushWidth: clamp(width, 1, Math.min(w, d)) });
             },
             setHideAboveLayer: (hide) => set({ hideAboveLayer: hide }),
+
+            setHideLaterSteps: (hide) => set({ hideLaterSteps: hide }),
 
             setRotation: (rotation) => set({ rotation }),
 

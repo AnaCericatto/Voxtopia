@@ -4,13 +4,13 @@ import { Canvas } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MOUSE } from 'three';
 import { useStore } from 'zustand';
-
 import { resolveHover, sameHover } from '@/lib/build/picking';
 import type { Cell, Hover } from '@/lib/build/picking';
 import type { Block } from '@/lib/build/state';
+import { lastShownStep } from '@/lib/build/steps';
+import { usesBrush } from '@/lib/build/store';
 import type { EditorStore } from '@/lib/build/store';
 import { visibleBlocksByPiece } from '@/lib/build/visible';
-
 import { BlockLayers } from './block-layers';
 import { Cursor } from './cursor';
 import { makeEdgeTexture } from './edge-texture';
@@ -131,20 +131,23 @@ function SceneContents({ store, hover, updateHover }: SceneContentsProps) {
     const blocks = useStore(store, (state) => state.build.blocks);
     const layer = useStore(store, (state) => state.layer);
     const hideAbove = useStore(store, (state) => state.hideAboveLayer);
+    const hideLater = useStore(store, (state) => state.hideLaterSteps);
+    const currentStep = useStore(store, (state) => state.currentStep);
     const tool = useStore(store, (state) => state.tool);
     const brushHeight = useStore(store, (state) => state.brushHeight);
     const brushWidth = useStore(store, (state) => state.brushWidth);
     const selectedPiece = useStore(store, (state) => state.selectedPiece);
-
     const texture = useMemo(() => makeEdgeTexture(), []);
+    const lastShown = lastShownStep(hideLater, currentStep);
     const groups = useMemo(
         () =>
             visibleBlocksByPiece(
                 blocks,
                 palette.length,
                 hideAbove ? layer : null,
+                lastShown,
             ),
-        [blocks, palette.length, hideAbove, layer],
+        [blocks, palette.length, hideAbove, layer, lastShown],
     );
 
     const ghostColor =
@@ -218,9 +221,7 @@ function SceneContents({ store, hover, updateHover }: SceneContentsProps) {
                 hover={hover}
                 brushHeight={brushHeight}
                 brushWidth={brushWidth}
-                brushed={
-                    tool === 'place' || tool === 'remove' || tool === 'replace'
-                }
+                brushed={usesBrush(tool)}
                 size={size}
                 color={ghostColor}
             />

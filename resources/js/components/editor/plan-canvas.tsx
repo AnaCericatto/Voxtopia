@@ -14,6 +14,8 @@ import {
     zoomAt,
 } from '@/lib/build/plan';
 import type { PlanView } from '@/lib/build/plan';
+import { lastShownStep } from '@/lib/build/steps';
+import { usesBrush } from '@/lib/build/store';
 import type { EditorStore } from '@/lib/build/store';
 
 import { drawPlan } from './plan-draw';
@@ -51,6 +53,8 @@ export function PlanCanvas({
     const palette = useStore(store, (state) => state.build.palette);
     const blocks = useStore(store, (state) => state.build.blocks);
     const layer = useStore(store, (state) => state.layer);
+    const hideLater = useStore(store, (state) => state.hideLaterSteps);
+    const currentStep = useStore(store, (state) => state.currentStep);
     const tool = useStore(store, (state) => state.tool);
     const brushWidth = useStore(store, (state) => state.brushWidth);
     const selectedPiece = useStore(store, (state) => state.selectedPiece);
@@ -134,7 +138,8 @@ export function PlanCanvas({
         return () => canvas.removeEventListener('wheel', onWheel);
     }, []);
 
-    const hover = planHover(pointerCell, tool, size, layer, blocks);
+    const lastShown = lastShownStep(hideLater, currentStep);
+    const hover = planHover(pointerCell, tool, size, layer, blocks, lastShown);
 
     // Draw again whenever anything that is drawn changes.
     useEffect(() => {
@@ -150,7 +155,7 @@ export function PlanCanvas({
         canvas.width = Math.round(box.width * dpr);
         canvas.height = Math.round(box.height * dpr);
 
-        const { current, below } = planBlocks(blocks, layer);
+        const { current, below } = planBlocks(blocks, layer, lastShown);
 
         drawPlan(ctx, {
             width: box.width,
@@ -164,8 +169,7 @@ export function PlanCanvas({
             below,
             hover,
             brushWidth,
-            brushed:
-                tool === 'place' || tool === 'remove' || tool === 'replace',
+            brushed: usesBrush(tool),
             ghostColor:
                 selectedPiece === null
                     ? '#ffffff'
@@ -199,6 +203,7 @@ export function PlanCanvas({
             state.build.size,
             state.layer,
             state.build.blocks,
+            lastShownStep(state.hideLaterSteps, state.currentStep),
         );
     };
 

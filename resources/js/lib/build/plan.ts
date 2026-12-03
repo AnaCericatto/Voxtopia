@@ -1,9 +1,9 @@
 import type { BuildSize } from '@/types';
-
 import type { Hover } from './picking';
 import { cellKey } from './state';
 import type { Block } from './state';
 import type { Tool } from './store';
+import { isStepShown } from './steps';
 
 /**
  * The 2D plan is the build seen from above: x goes to the right and z goes down the
@@ -84,6 +84,7 @@ export function planHover(
     size: BuildSize,
     layer: number,
     blocks: Map<number, Block>,
+    lastShownStep: number | null = null,
 ): Hover | null {
     if (cell === null) {
         return null;
@@ -95,7 +96,9 @@ export function planHover(
         return { cell: target, mode: 'ghost' };
     }
 
-    return blocks.has(cellKey(size, target.x, target.y, target.z))
+    const block = blocks.get(cellKey(size, target.x, target.y, target.z));
+
+    return block !== undefined && isStepShown(block.step, lastShownStep)
         ? { cell: target, mode: 'outline' }
         : null;
 }
@@ -104,11 +107,16 @@ export function planHover(
 export function planBlocks(
     blocks: Map<number, Block>,
     layer: number,
+    lastShownStep: number | null = null,
 ): { current: Block[]; below: Block[] } {
     const current: Block[] = [];
     const below: Block[] = [];
 
     for (const block of blocks.values()) {
+        if (!isStepShown(block.step, lastShownStep)) {
+            continue;
+        }
+
         if (block.y === layer) {
             current.push(block);
         } else if (block.y === layer - 1) {

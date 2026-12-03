@@ -1,6 +1,5 @@
-import { Eraser, Pipette, Plus, Replace } from 'lucide-react';
+import { Eraser, ListOrdered, Pipette, Plus, Replace } from 'lucide-react';
 import { useStore } from 'zustand';
-
 import { Button } from '@/components/ui/button';
 import type { EditorStore } from '@/lib/build/store';
 
@@ -8,6 +7,7 @@ const TOOLS = [
     { tool: 'place', label: 'Place', key: 'B', Icon: Plus },
     { tool: 'remove', label: 'Remove', key: 'E', Icon: Eraser },
     { tool: 'replace', label: 'Replace', key: 'R', Icon: Replace },
+    { tool: 'assign', label: 'Assign step', key: 'A', Icon: ListOrdered },
     { tool: 'pick', label: 'Pick', key: 'I', Icon: Pipette },
 ] as const;
 
