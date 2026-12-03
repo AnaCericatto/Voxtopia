@@ -1,7 +1,7 @@
 import type { EditorStore } from './store';
 
 export type ShortcutAction =
-    | { type: 'tool'; tool: 'place' | 'remove' | 'replace' | 'pick' }
+    | { type: 'tool'; tool: 'place' | 'remove' | 'replace' | 'assign' | 'pick' }
     | { type: 'layer'; delta: 1 | -1 }
     | { type: 'undo' }
     | { type: 'redo' };
@@ -15,9 +15,9 @@ export type KeyInput = {
 };
 
 /**
- * B place, E remove, I pick, [ and ] (or Page Down and Page Up) change the layer,
- * Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo. Rotation has no shortcut yet:
- * cubes look the same turned, so it is hidden.
+ * B place, E remove, R replace, A assign step, I pick, [ and ] (or Page Down and
+ * Page Up) change the layer, Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo.
+ * Rotation has no shortcut yet: cubes look the same turned, so it is hidden.
  */
 export function shortcutFor(input: KeyInput): ShortcutAction | null {
     if (input.altKey) {
@@ -52,6 +52,8 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
             return { type: 'tool', tool: 'replace' };
         case 'i':
             return { type: 'tool', tool: 'pick' };
+        case 'a':
+            return { type: 'tool', tool: 'assign' };
         case '[':
         case 'pagedown':
             return { type: 'layer', delta: -1 };

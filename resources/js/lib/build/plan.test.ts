@@ -112,7 +112,7 @@ describe('planHover', () => {
         store.getState().place(2, 0, 3);
         const { build } = store.getState();
 
-        for (const tool of ['remove', 'replace', 'pick'] as const) {
+        for (const tool of ['remove', 'replace', 'assign', 'pick'] as const) {
             expect(
                 planHover({ x: 2, z: 3 }, tool, build.size, 0, build.blocks),
             ).toEqual({ cell: { x: 2, y: 0, z: 3 }, mode: 'outline' });
@@ -124,6 +124,21 @@ describe('planHover', () => {
                 planHover({ x: 2, z: 3 }, tool, build.size, 1, build.blocks),
             ).toBeNull();
         }
+    });
+
+    it('does not point at a block of a hidden step', () => {
+        const store = makeStore({ steps: 2 });
+        store.getState().setCurrentStep(1);
+        store.getState().place(2, 0, 3); // a step 1 block
+        const { build } = store.getState();
+
+        // With only step 0 shown, the block is not drawn, so there is nothing to point at.
+        expect(
+            planHover({ x: 2, z: 3 }, 'remove', build.size, 0, build.blocks, 0),
+        ).toBeNull();
+        expect(
+            planHover({ x: 2, z: 3 }, 'remove', build.size, 0, build.blocks, 1),
+        ).toEqual({ cell: { x: 2, y: 0, z: 3 }, mode: 'outline' });
     });
 });
 
@@ -147,6 +162,18 @@ describe('planBlocks', () => {
         store.getState().place(0, 0, 0);
 
         expect(planBlocks(store.getState().build.blocks, 0).below).toEqual([]);
+    });
+
+    it('leaves out the blocks of steps after the last shown one', () => {
+        const store = makeStore({ steps: 2 });
+        store.getState().place(0, 0, 0); // step 0
+        store.getState().setCurrentStep(1);
+        store.getState().place(1, 0, 0); // step 1
+        const { blocks } = store.getState().build;
+
+        expect(planBlocks(blocks, 0, 0).current.map((b) => b.x)).toEqual([0]);
+        expect(planBlocks(blocks, 0, 1).current).toHaveLength(2);
+        expect(planBlocks(blocks, 0).current).toHaveLength(2);
     });
 });
 

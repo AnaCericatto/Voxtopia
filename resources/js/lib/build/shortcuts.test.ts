@@ -27,6 +27,10 @@ describe('shortcutFor', () => {
             type: 'tool',
             tool: 'replace',
         });
+        expect(shortcutFor(key('a'))).toEqual({
+            type: 'tool',
+            tool: 'assign',
+        });
     });
 
     it('moves the layer with [ and ] or Page Down and Page Up', () => {

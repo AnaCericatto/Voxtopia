@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { createPainter, describeStroke } from '@/lib/build/paint';
 import type { EditorLimits, EditorStore } from '@/lib/build/store';
-import type { PieceDescriptor } from '@/types';
+import type { BuildLimits, PieceDescriptor } from '@/types';
 import { BrushPanel } from './brush-panel';
 import { HistoryBar } from './history-bar';
 import { LayerPanel } from './layer-panel';
 import { PiecePanel } from './piece-panel';
 import { Scene } from './scene';
+import { StepsPanel } from './steps-panel';
 import { ToolPanel } from './tool-panel';
 import { useEditorShortcuts } from './use-editor-shortcuts';
 import type { Hover } from '@/lib/build/picking';
@@ -17,7 +18,7 @@ import type { EditorView } from './view-switch';
 type EditorWorkspaceProps = {
     store: EditorStore;
     pieces: PieceDescriptor[];
-    limits: EditorLimits;
+    limits: EditorLimits & Pick<BuildLimits, 'step_title' | 'step_note'>;
     /** Shows an FPS counter on the canvas (for the demo page). */
     stats?: boolean;
 };
@@ -67,6 +68,7 @@ export function EditorWorkspace({
                     <ToolPanel store={store} />
                     <BrushPanel store={store} />
                     <LayerPanel store={store} />
+                    <StepsPanel store={store} limits={limits} />
                 </aside>
 
                 <main
