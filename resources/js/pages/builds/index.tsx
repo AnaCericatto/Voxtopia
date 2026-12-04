@@ -58,9 +58,12 @@ export default function BuildsIndex({ builds, limits }: BuildsIndexProps) {
                                     </p>
                                 </div>
 
-                                <Button asChild variant="outline"
+                                <Button
+                                    asChild
+                                    variant="outline"
                                     size="sm"
-                                    className="bg-yellow">
+                                    className="bg-yellow"
+                                >
                                     <Link href={show(build.id)}>View</Link>
                                 </Button>
                                 <Button asChild size="sm">
