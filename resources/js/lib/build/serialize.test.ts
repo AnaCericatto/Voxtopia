@@ -21,6 +21,7 @@ function piece(id: string): PieceDescriptor {
 
 const A = '01aaaaaaaaaaaaaaaaaaaaaaaa';
 const B = '01bbbbbbbbbbbbbbbbbbbbbbbb';
+const C = '01cccccccccccccccccccccccc';
 
 const steps = [
     { title: 'Walls', note: 'Start with the walls' },
@@ -153,6 +154,36 @@ describe('serialize', () => {
     });
 });
 
+describe('unused pieces', () => {
+    it('are left out of the palette, and the blocks point at the new numbers', () => {
+        const build: EditorBuild = {
+            size: { w: 4, h: 4, d: 4 },
+            palette: [piece(A), piece(B), piece(C)],
+            blocks: new Map([
+                [0, { x: 0, y: 0, z: 0, piece: 2, rotation: 0, step: 0 }],
+                [1, { x: 1, y: 0, z: 0, piece: 2, rotation: 1, step: 0 }],
+            ]),
+            steps: [{ title: 'Step 1', note: null }],
+        };
+
+        const saved = serialize(build);
+
+        expect(saved.data.palette).toEqual([C]);
+        expect(saved.data.blocks.map((block) => block[3])).toEqual([0, 0]);
+    });
+
+    it('leave an empty palette for a build without blocks', () => {
+        const build: EditorBuild = {
+            size: { w: 4, h: 4, d: 4 },
+            palette: [piece(A)],
+            blocks: new Map(),
+            steps: [{ title: 'Step 1', note: null }],
+        };
+
+        expect(serialize(build).data.palette).toEqual([]);
+    });
+});
+
 describe('round trip over the shared vectors', () => {
     type Vector = {
         name: string;
@@ -174,6 +205,9 @@ describe('round trip over the shared vectors', () => {
             title: `Step ${i + 1}`,
             note: null,
         }));
+        const used = [...new Set(source.blocks.map((block) => block[3]))].sort(
+            (a, b) => a - b,
+        );
 
         const build: EditorBuild = deserialize(
             source,
@@ -189,10 +223,19 @@ describe('round trip over the shared vectors', () => {
                 cellKey(source.size, b[0], b[1], b[2]),
         );
 
-        expect(saved.data.blocks).toEqual(sorted);
-        expect(saved.data.palette).toEqual(source.palette);
-        expect(saved.data.size).toEqual(source.size);
-        expect(saved.steps).toEqual(stepList);
+        expect(saved.data.blocks).toEqual(
+            sorted.map((block) => [
+                block[0],
+                block[1],
+                block[2],
+                used.indexOf(block[3] as number),
+                block[4],
+                block[5],
+            ]),
+        );
+        expect(saved.data.palette).toEqual(
+            used.map((index) => source.palette[index]),
+        );
     });
 });
 

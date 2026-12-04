@@ -468,7 +468,7 @@ describe('pick and selectPiece', () => {
             piece(9).id,
         ]);
         expect(selectedPiece).toBe(2);
-        expect(dirty).toBe(true);
+        expect(dirty).toBe(false);
     });
 
     it('does not add a piece twice', () => {
@@ -480,11 +480,44 @@ describe('pick and selectPiece', () => {
         expect(store.getState().selectedPiece).toBe(1);
     });
 
-    it('stops at the palette limit', () => {
+    it('stops at the limit of pieces in use', () => {
         const store = makeStore({ limits: { palette: 2 } });
+        store.getState().place(0, 0, 0); // piece 1
+        store.getState().selectPiece(piece(2));
+        store.getState().place(1, 0, 0); // piece 2
 
         expect(store.getState().selectPiece(piece(3))).toBe(false);
         expect(store.getState().build.palette).toHaveLength(2);
+    });
+
+    it('does not count pieces that were only chosen', () => {
+        const store = makeStore({ limits: { palette: 2 } });
+
+        expect(store.getState().selectPiece(piece(3))).toBe(true);
+        expect(store.getState().selectPiece(piece(4))).toBe(true);
+        expect(store.getState().build.palette).toHaveLength(4);
+    });
+
+    it('frees the slot when the last block of a piece is erased', () => {
+        const store = makeStore({ limits: { palette: 1 } });
+        store.getState().place(0, 0, 0);
+
+        expect(store.getState().selectPiece(piece(2))).toBe(false);
+
+        store.getState().remove(0, 0, 0);
+
+        expect(store.getState().selectPiece(piece(2))).toBe(true);
+    });
+
+    it('does not place a piece that has no free slot (for example after an undo)', () => {
+        const store = makeStore({ limits: { palette: 1 } });
+        store.getState().place(0, 0, 0); // piece 1
+        store.getState().remove(0, 0, 0);
+        store.getState().selectPiece(piece(2)); // allowed: no piece in use
+        store.getState().undo(); // piece 1 is back, so the only slot is taken
+
+        expect(store.getState().place(1, 0, 0).placed).toBe(0);
+        expect(store.getState().replace(0, 0, 0).replaced).toBe(0);
     });
 });
 
@@ -807,7 +840,7 @@ describe('toPayload', () => {
 
         expect(payload.title).toBe('My house');
         expect(payload.steps).toEqual([{ title: 'Step 1', note: null }]);
-        expect(payload.data.palette).toEqual([piece(1).id, piece(2).id]);
+        expect(payload.data.palette).toEqual([piece(1).id]);
         expect(payload.data.blocks).toEqual([
             [0, 0, 0, 0, 0, 0],
             [1, 0, 0, 0, 0, 0],

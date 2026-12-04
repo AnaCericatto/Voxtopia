@@ -1,5 +1,6 @@
 import { useStore } from 'zustand';
-
+import { useMemo } from 'react';
+import { usedPieceCount } from '@/lib/build/palette';
 import type { EditorStore } from '@/lib/build/store';
 import type { PieceDescriptor } from '@/types';
 
@@ -24,6 +25,7 @@ export function PiecePanel({
     onMessage,
 }: PiecePanelProps) {
     const palette = useStore(store, (state) => state.build.palette);
+    const blocks = useStore(store, (state) => state.build.blocks);
     const selected = useStore(store, (state) => state.selectedPiece);
 
     const selectedPiece =
@@ -35,6 +37,8 @@ export function PiecePanel({
         }
     };
 
+    const inUse = useMemo(() => usedPieceCount(blocks), [blocks]);
+
     return (
         <aside className="flex w-64 shrink-0 flex-col gap-3 border-l-2 border-foreground bg-card p-3">
             <section>
@@ -42,7 +46,7 @@ export function PiecePanel({
                     Pieces
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                    {palette.length} / {maxPieces} in this build
+                    {inUse} / {maxPieces} in this build
                 </p>
             </section>
 

@@ -224,8 +224,23 @@ describe('the shared vectors', () => {
                     cellKey(source.size, b[0], b[1], b[2]),
             );
 
-            expect(rebuilt.blocks).toEqual(sorted);
-            expect(rebuilt.palette).toEqual(source.palette);
+            const used = [
+                ...new Set(source.blocks.map((block) => block[3])),
+            ].sort((a, b) => a - b);
+
+            expect(rebuilt.blocks).toEqual(
+                sorted.map((block) => [
+                    block[0],
+                    block[1],
+                    block[2],
+                    used.indexOf(block[3] as number),
+                    block[4],
+                    block[5],
+                ]),
+            );
+            expect(rebuilt.palette).toEqual(
+                used.map((index) => source.palette[index]),
+            );
             expect(validateBuildData(rebuilt, testCase.steps, limits)).toEqual(
                 [],
             );
