@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useStore } from 'zustand';
-
+import { keepSelectedInView } from '@/lib/scroll';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -38,22 +38,7 @@ export function StepsPanel({ store, limits }: StepsPanelProps) {
     // list scrolls (scrollIntoView would also move the whole sidebar).
     const list = useRef<HTMLOListElement>(null);
     useEffect(() => {
-        const box = list.current;
-        const item = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
-
-        if (!box || !item) {
-            return;
-        }
-
-        if (item.offsetTop < box.scrollTop) {
-            box.scrollTop = item.offsetTop;
-        } else if (
-            item.offsetTop + item.offsetHeight >
-            box.scrollTop + box.clientHeight
-        ) {
-            box.scrollTop =
-                item.offsetTop + item.offsetHeight - box.clientHeight;
-        }
+        keepSelectedInView(list.current);
     }, [current, steps.length]);
 
     const step = steps[current];

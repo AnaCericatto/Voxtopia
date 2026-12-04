@@ -1,14 +1,12 @@
 import { Link } from '@inertiajs/react';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Eye, Save } from 'lucide-react';
+import { index, show } from '@/routes/builds';
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
-
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isSaveShortcut } from '@/lib/build/shortcuts';
 import type { EditorStore } from '@/lib/build/store';
-import { index } from '@/routes/builds';
-
 import { useSaveBuild } from './use-save-build';
 import { useUnsavedWarning } from './use-unsaved-warning';
 
@@ -77,9 +75,15 @@ export function BuildBar({ store, buildId, maxTitle }: BuildBarProps) {
                 {dirty ? 'Unsaved changes' : 'All changes saved'}
             </span>
 
+            <Button asChild variant="outline" size="sm" className="ml-auto">
+                <Link href={show(buildId)}>
+                    <Eye />
+                    View
+                </Link>
+            </Button>
+
             <Button
                 size="sm"
-                className="ml-auto"
                 onClick={save}
                 disabled={!dirty || saving || title.trim() === ''}
                 title="Save (Ctrl+S)"

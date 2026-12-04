@@ -20,10 +20,10 @@ type FloorProps = {
     size: BuildSize;
     /** The layer being edited: the plane and the grid sit at its bottom. */
     layer: number;
-    /** Called when the pointer moves over the layer plane. */
-    onPlanePointer: (event: ThreeEvent<PointerEvent>) => void;
-    /** Called when the pointer moves over nothing but the ground. */
-    onBackdropPointer: () => void;
+    /** Called when the pointer moves over the layer plane. Leave out in the viewer. */
+    onPlanePointer?: (event: ThreeEvent<PointerEvent>) => void;
+    /** Called when the pointer moves over nothing but the ground. Leave out in the viewer. */
+    onBackdropPointer?: () => void;
 };
 
 /**
@@ -116,6 +116,21 @@ export function Floor({
                 <planeGeometry args={[reach, reach]} />
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
+
+            {onBackdropPointer !== undefined && (
+                <mesh
+                    rotation={[-Math.PI / 2, 0, 0]}
+                    position={[size.w / 2, -0.01, size.d / 2]}
+                    onPointerMove={onBackdropPointer}
+                >
+                    <planeGeometry args={[reach, reach]} />
+                    <meshBasicMaterial
+                        transparent
+                        opacity={0}
+                        depthWrite={false}
+                    />
+                </mesh>
+            )}
         </>
     );
 }
