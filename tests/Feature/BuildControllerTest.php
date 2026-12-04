@@ -151,7 +151,8 @@ it('shows my build with its palette and materials', function () {
             ->where('build.steps.0.title', 'Walls')
             ->has('palette', 1)
             ->has('materials', 1)
-            ->where('materials.0.count', 3));
+            ->where('materials.0.count', 3)
+            ->where('limits.steps', 100));
 });
 
 it('gives the editor the official pieces and the limits', function () {

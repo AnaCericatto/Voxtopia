@@ -32,7 +32,7 @@ export function DeleteBuildDialog({ build }: DeleteBuildDialogProps) {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="destructive" size="sm">
                     <Trash2 />
                     Delete
                 </Button>

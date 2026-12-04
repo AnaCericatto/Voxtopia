@@ -7,7 +7,7 @@ import type { EditorStore } from '@/lib/build/store';
 const NON_TEXT_INPUTS = ['range', 'checkbox', 'radio', 'button'];
 
 /** True when the key press is going into a text field, so shortcuts must stay out of it. */
-function isTypingTarget(target: EventTarget | null): boolean {
+export function isTypingTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) {
         return false;
     }

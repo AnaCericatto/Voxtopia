@@ -69,6 +69,7 @@ class BuildController extends Controller
             'build' => new BuildResource($build),
             'palette' => PieceResource::collection($build->palettePieces()),
             'materials' => PieceResource::collection($build->pieces),
+            'limits' => config('builds.limits'),
         ]);
     }
 

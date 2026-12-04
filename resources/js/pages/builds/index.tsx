@@ -1,9 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
-
+import { edit, show } from '@/routes/builds';
 import { DeleteBuildDialog } from '@/components/builds/delete-build-dialog';
 import { NewBuildDialog } from '@/components/builds/new-build-dialog';
 import { Button } from '@/components/ui/button';
-import { edit } from '@/routes/builds';
 import type { BuildLimits, BuildSummary } from '@/types';
 
 type BuildsIndexProps = {
@@ -59,8 +58,16 @@ export default function BuildsIndex({ builds, limits }: BuildsIndexProps) {
                                     </p>
                                 </div>
 
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    size="sm"
+                                    className="bg-yellow"
+                                >
+                                    <Link href={show(build.id)}>View</Link>
+                                </Button>
                                 <Button asChild size="sm">
-                                    <Link href={edit(build.id)}>Open</Link>
+                                    <Link href={edit(build.id)}>Edit</Link>
                                 </Button>
                                 <DeleteBuildDialog build={build} />
                             </li>

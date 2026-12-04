@@ -1,11 +1,15 @@
+import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Object3D } from 'three';
+import { Color, Object3D } from 'three';
 import type { CanvasTexture, InstancedMesh } from 'three';
 
 import type { Cell } from '@/lib/build/picking';
 import type { Block } from '@/lib/build/state';
 import type { PieceDescriptor } from '@/types';
+
+const NORMAL_TINT = new Color().setScalar(1);
+const DIM_TINT = new Color().setScalar(0.4);
 
 /** Room for `count` blocks, in powers of two, so the mesh is rebuilt only when it doubles. */
 function capacityFor(count: number): number {
@@ -17,7 +21,8 @@ type PieceInstancesProps = {
     blocks: Block[];
     texture: CanvasTexture;
     capacity: number;
-    onBlockPointer: (block: Block, normal: Cell) => void;
+    onBlockPointer?: (block: Block, normal: Cell) => void; // now optional
+    dimBefore?: number | null;
 };
 
 /** Every block of one piece, drawn as one instanced mesh: a single draw call. */
@@ -27,8 +32,10 @@ function PieceInstances({
     texture,
     capacity,
     onBlockPointer,
+    dimBefore,
 }: PieceInstancesProps) {
     const mesh = useRef<InstancedMesh>(null);
+    const invalidate = useThree((state) => state.invalidate);
 
     useLayoutEffect(() => {
         const instanced = mesh.current;
@@ -44,13 +51,26 @@ function PieceInstances({
             dummy.position.set(block.x + 0.5, block.y + 0.5, block.z + 0.5);
             dummy.updateMatrix();
             instanced.setMatrixAt(index, dummy.matrix);
+
+            if (dimBefore !== undefined) {
+                instanced.setColorAt(
+                    index,
+                    dimBefore !== null && block.step < dimBefore
+                        ? DIM_TINT
+                        : NORMAL_TINT,
+                );
+            }
         });
 
+        if (instanced.instanceColor !== null) {
+            instanced.instanceColor.needsUpdate = true;
+        }
         instanced.count = blocks.length;
         instanced.instanceMatrix.needsUpdate = true;
         // Without this, three keeps the old bounds and the mouse misses new blocks.
         instanced.computeBoundingSphere();
-    }, [blocks]);
+        invalidate();
+    }, [blocks, dimBefore, invalidate]);
 
     const handleMove = (event: ThreeEvent<PointerEvent>) => {
         event.stopPropagation();
@@ -62,7 +82,7 @@ function PieceInstances({
         const normal = event.face?.normal;
 
         if (block !== undefined && normal !== undefined) {
-            onBlockPointer(block, normal);
+            onBlockPointer?.(block, normal);
         }
     };
 
@@ -71,7 +91,9 @@ function PieceInstances({
             ref={mesh}
             args={[undefined, undefined, capacity]}
             frustumCulled={false}
-            onPointerMove={handleMove}
+            onPointerMove={
+                onBlockPointer === undefined ? undefined : handleMove
+            }
         >
             <boxGeometry args={[1, 1, 1]} />
             <meshLambertMaterial color={piece.base_color} map={texture} />
@@ -84,7 +106,8 @@ type BlockLayersProps = {
     /** The blocks to draw, grouped by palette index. */
     groups: Block[][];
     texture: CanvasTexture;
-    onBlockPointer: (block: Block, normal: Cell) => void;
+    onBlockPointer?: (block: Block, normal: Cell) => void;
+    dimBefore?: number | null;
 };
 
 /** One instanced mesh per palette piece (32 at most, with up to 20,000 blocks in all). */
@@ -93,6 +116,7 @@ export function BlockLayers({
     groups,
     texture,
     onBlockPointer,
+    dimBefore,
 }: BlockLayersProps) {
     const capacities = useMemo(
         () => groups.map((group) => capacityFor(group.length)),
@@ -110,6 +134,7 @@ export function BlockLayers({
                     texture={texture}
                     capacity={capacities[index] ?? 64}
                     onBlockPointer={onBlockPointer}
+                    dimBefore={dimBefore}
                 />
             ))}
         </>
