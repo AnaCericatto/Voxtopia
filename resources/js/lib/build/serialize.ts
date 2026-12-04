@@ -5,7 +5,7 @@ import type {
     PieceDescriptor,
     Rotation,
 } from '@/types';
-
+import { pruneUnused } from './palette';
 import { cellKey } from './state';
 import type { Block, EditorBuild } from './state';
 import { BUILD_DATA_VERSION, validateBuildData } from './validate';
@@ -31,6 +31,7 @@ export function serialize(build: EditorBuild): {
     steps: BuildStep[];
 } {
     const { size } = build;
+    const { palette, indexes } = pruneUnused(build.palette, build.blocks);
 
     const blocks = [...build.blocks.values()]
         .sort(
@@ -41,7 +42,7 @@ export function serialize(build: EditorBuild): {
             block.x,
             block.y,
             block.z,
-            block.piece,
+            indexes[block.piece] ?? block.piece,
             block.rotation,
             block.step,
         ]);
@@ -50,7 +51,7 @@ export function serialize(build: EditorBuild): {
         data: {
             version: BUILD_DATA_VERSION,
             size: { w: size.w, h: size.h, d: size.d },
-            palette: build.palette.map((piece) => piece.id),
+            palette: palette.map((piece) => piece.id),
             blocks,
         },
         steps: build.steps.map((step) => ({

@@ -24,6 +24,7 @@ import { cellKey, insideGrid } from './state';
 import type { Block, EditorBuild } from './state';
 import type { ValidationLimits } from './validate';
 import { isStepShown, lastShownStep } from './steps';
+import { canUsePiece, usedPieceCount } from './palette';
 
 export type Tool =
     | 'place'
@@ -257,7 +258,10 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
                     skippedLimit: 0,
                 };
 
-                if (selectedPiece === null) {
+                if (
+                    selectedPiece === null ||
+                    !canUsePiece(build.blocks, selectedPiece, limits.palette)
+                ) {
                     return result;
                 }
 
@@ -328,10 +332,13 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             },
 
             replace: (x, y, z) => {
-                const { selectedPiece } = get();
+                const { build, selectedPiece } = get();
                 const result: ReplaceResult = { replaced: 0, unchanged: 0 };
 
-                if (selectedPiece === null) {
+                if (
+                    selectedPiece === null ||
+                    !canUsePiece(build.blocks, selectedPiece, limits.palette)
+                ) {
                     return result;
                 }
 
@@ -437,20 +444,26 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
                 const index = build.palette.findIndex((p) => p.id === piece.id);
 
                 if (index !== -1) {
+                    // Choosing a piece uses no slot, but one the build does not use yet
+                    // cannot be placed when all the slots are taken.
+                    if (!canUsePiece(build.blocks, index, limits.palette)) {
+                        return false;
+                    }
+
                     set({ selectedPiece: index });
 
                     return true;
                 }
 
-                if (build.palette.length >= limits.palette) {
+                if (usedPieceCount(build.blocks) >= limits.palette) {
                     return false;
                 }
 
-                // A piece joins the build's palette the first time it is chosen.
+                // The piece joins the palette the first time it is chosen. It is not a
+                // change to save: only pieces with blocks are stored (see serialize).
                 set({
                     build: { ...build, palette: [...build.palette, piece] },
                     selectedPiece: build.palette.length,
-                    dirty: true,
                 });
 
                 return true;
