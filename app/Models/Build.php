@@ -26,6 +26,7 @@ use Illuminate\Support\Collection;
  *
  * @property BuildVisibility $visibility
  * @property BuildData $data
+ * @property int $version
  */
 #[Fillable(['title'])]
 class Build extends Model
@@ -39,6 +40,7 @@ class Build extends Model
             'visibility' => BuildVisibility::class,
             'data' => 'array',
             'block_count' => 'integer',
+            'version' => 'integer',
         ];
     }
 

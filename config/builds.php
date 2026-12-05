@@ -15,6 +15,7 @@ return [
         'title' => 100,
         'step_title' => 100,
         'step_note' => 2_000,
+        'request_bytes' => 2_000_000,
     ],
 
     // A failed save reports at most this many problems.

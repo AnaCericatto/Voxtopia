@@ -33,6 +33,7 @@ class UpdateBuildRequest extends FormRequest
         $stepCount = is_array($steps) ? count($steps) : 0;
 
         return [
+            'version' => ['required', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:'.$limits['title']],
             'steps' => ['required', 'array', 'min:1', 'max:'.$limits['steps']],
             'steps.*.title' => ['required', 'string', 'max:'.$limits['step_title']],

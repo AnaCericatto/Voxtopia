@@ -86,6 +86,7 @@ class BuildController extends Controller
                 Piece::query()->where('is_official', true)->orderBy('id')->get()
             ),
             'limits' => config('builds.limits'),
+            'version' => $build->version,
         ]);
     }
 
@@ -98,7 +99,7 @@ class BuildController extends Controller
         /** @var array<array{title: string, note?: string|null}> $steps */
         $steps = $request->validated('steps');
 
-        $saveBuild->handle($build, $request->string('title')->toString(), $data, $steps);
+        $saveBuild->handle($build, $request->string('title')->toString(), $data, $steps, $request->integer('version'));
 
         return back();
     }

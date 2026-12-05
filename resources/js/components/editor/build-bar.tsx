@@ -13,15 +13,17 @@ import { useUnsavedWarning } from './use-unsaved-warning';
 type BuildBarProps = {
     store: EditorStore;
     buildId: string;
+    /** The saved version the editor opened with (see use-save-build). */
+    version: number;
     /** The longest title the server accepts. */
     maxTitle: number;
 };
 
 /** The bar above the editor: back to the list, the title, the unsaved marker and Save. */
-export function BuildBar({ store, buildId, maxTitle }: BuildBarProps) {
+export function BuildBar({ store, buildId, version, maxTitle }: BuildBarProps) {
     const title = useStore(store, (state) => state.title);
     const dirty = useStore(store, (state) => state.dirty);
-    const { save, saving } = useSaveBuild(store, buildId);
+    const { save, saving } = useSaveBuild(store, buildId, version);
 
     useUnsavedWarning(store);
 
