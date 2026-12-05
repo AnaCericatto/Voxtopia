@@ -4,6 +4,7 @@ namespace App\Actions\Builds;
 
 use App\Models\Build;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @phpstan-import-type BuildData from Build
@@ -16,8 +17,11 @@ final class SaveBuild
      *
      * @param  BuildData  $data
      * @param  array<array{title: string, note?: string|null}>  $steps  any array: Laravel's `array` rule does not require a list
+     * @param  int  $expectedVersion  the version the editor started from; a different one means the build was saved somewhere else since
+     *
+     * @throws ValidationException when the build has a newer version than the editor knows
      */
-    public function handle(Build $build, string $title, array $data, array $steps): Build
+    public function handle(Build $build, string $title, array $data, array $steps, int $expectedVersion): Build
     {
         // Only the known keys are stored, so nobody can keep extra JSON in the column.
         // palette and blocks are already lists: ValidBuildData rejects anything else.
@@ -30,10 +34,18 @@ final class SaveBuild
 
         $steps = array_values($steps);
 
-        return DB::transaction(function () use ($build, $title, $clean, $steps): Build {
+        return DB::transaction(function () use ($build, $title, $clean, $steps, $expectedVersion): Build {
+            // Lock the row, so two saves at the same time cannot both pass the check.
+            $current = (int) Build::query()->whereKey($build->getKey())->lockForUpdate()->value('version');
+
+            if ($current !== $expectedVersion) {
+                throw ValidationException::withMessages(['version' => __('builds.conflict')]);
+            }
+
             $build->fill(['title' => $title]);
             $build->data = $clean;
             $build->block_count = count($clean['blocks']); // derived here, never taken from the client
+            $build->version = $current + 1;
             $build->updated_at = now(); // "last saved" changes even when only the steps changed
             $build->save();
 

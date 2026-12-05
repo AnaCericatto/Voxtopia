@@ -15,9 +15,16 @@ type EditBuildProps = {
     /** Every piece the user can build with (the official cubes in M1). */
     officialPieces: PieceDescriptor[];
     limits: BuildLimits;
+    version: number;
 };
 
-function EditBuild({ build, palette, officialPieces, limits }: EditBuildProps) {
+function EditBuild({
+    build,
+    palette,
+    officialPieces,
+    limits,
+    version,
+}: EditBuildProps) {
     // The store is made once, when the page opens. After that the editor owns the build;
     // the `build` prop is only the starting point (saving does not replace it).
     const [opened] = useState(() => {
@@ -52,6 +59,7 @@ function EditBuild({ build, palette, officialPieces, limits }: EditBuildProps) {
             <BuildBar
                 store={opened.store}
                 buildId={build.id}
+                version={version}
                 maxTitle={limits.title}
             />
 

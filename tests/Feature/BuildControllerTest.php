@@ -6,13 +6,6 @@ use App\Models\Piece;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-// TODO: DELETE AFTER ADDING PAGES
-beforeEach(function () {
-    // The pages arrive in M1.11. CI builds the assets before the tests, so without this
-    // Laravel looks the missing page file up in the Vite manifest and answers 500.
-    $this->withoutVite();
-});
-
 /**
  * A valid save payload that uses the given piece (3 blocks in 2 steps).
  *
@@ -21,6 +14,7 @@ beforeEach(function () {
 function savePayload(Piece $piece, array $overrides = []): array
 {
     return array_merge([
+        'version' => 1,
         'title' => 'My house',
         'steps' => [
             ['title' => 'Walls', 'note' => 'Start with the walls'],
@@ -42,7 +36,7 @@ function savedBuild(User $user, ?Piece $piece = null): Build
     $payload = savePayload($piece);
 
     $build = Build::factory()->for($user, 'owner')->create();
-    app(SaveBuild::class)->handle($build, $payload['title'], $payload['data'], $payload['steps']);
+    app(SaveBuild::class)->handle($build, $payload['title'], $payload['data'], $payload['steps'], 1);
 
     return $build->fresh();
 }
@@ -226,6 +220,7 @@ it('replaces the steps and the materials when saved again', function () {
     $empty = savePayload($piece, [
         'steps' => [['title' => 'Only step', 'note' => null]],
         'data' => ['version' => 1, 'size' => ['w' => 16, 'h' => 8, 'd' => 16], 'palette' => [$piece->id], 'blocks' => []],
+        'version' => $build->version,
     ]);
 
     $this->actingAs($user)->put(route('builds.update', $build), $empty)->assertSessionHasNoErrors();
@@ -287,7 +282,7 @@ it('refuses invalid data and saves nothing', function (string $case) {
     $build = savedBuild($user, $piece);
     $foreign = Piece::factory()->create(); // private piece of another user
 
-    $payload = savePayload($piece, ['title' => 'Changed']);
+    $payload = savePayload($piece, ['title' => 'Changed', 'version' => $build->version]);
 
     match ($case) {
         'block outside the grid' => $payload['data']['blocks'][] = [99, 0, 0, 0, 0, 0],
@@ -317,7 +312,7 @@ it('refuses bad titles and steps', function (string $field, mixed $value) {
     $piece = Piece::factory()->official()->create();
     $build = savedBuild($user, $piece);
 
-    $payload = savePayload($piece);
+    $payload = savePayload($piece, ['version' => $build->version]);
     data_set($payload, $field, $value);
 
     $this->actingAs($user)->put(route('builds.update', $build), $payload)->assertSessionHasErrors();

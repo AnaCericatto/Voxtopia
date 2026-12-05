@@ -2,11 +2,13 @@
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LimitRequestSize;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->alias(['limit.size' => LimitRequestSize::class]);
 
         $middleware->web(append: [
             HandleAppearance::class,
@@ -27,4 +31,26 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
+            $status = $response->getStatusCode();
+
+            if ($request->expectsJson()) {
+                return $response;
+            }
+
+            // An action from a page (a save) that failed for a reason the person can fix:
+            // stay on the page and show a message, so the editor keeps the unsaved work.
+            $messages = [
+                413 => 'errors.too_large',
+                419 => 'errors.session_expired',
+                429 => 'errors.too_many_requests',
+            ];
+
+            if (isset($messages[$status]) && $request->header('X-Inertia') !== null && ! $request->isMethod('GET')) {
+                return back()->withErrors(['request' => __($messages[$status])]);
+            }
+
+            return $response;
+        });
     })->create();
