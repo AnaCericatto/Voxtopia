@@ -34,6 +34,7 @@
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        <meta name="description" content="Voxtopia lets you plan voxel builds in 2D and 3D, share them, and walk others through them step by step.">
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
