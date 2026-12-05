@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import EditorLayout from '@/layouts/editor-layout';
+import BareLayout from '@/layouts/bare-layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -13,14 +14,14 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'builds/edit':
+            case name === 'error':
+                return BareLayout;
+            case name === 'builds/edit' || name === 'builds/show':
                 return EditorLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
-            case name === 'builds/edit' || name === 'builds/show':
-                return EditorLayout;
             default:
                 return AppLayout;
         }
