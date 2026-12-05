@@ -61,3 +61,9 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+      - name: Audit PHP packages
+        run: composer audit
+
+      - name: Audit JavaScript packages
+        run: npm audit --audit-level=high

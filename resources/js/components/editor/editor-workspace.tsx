@@ -14,6 +14,7 @@ import type { Hover } from '@/lib/build/picking';
 import { cn } from '@/lib/utils';
 import { PlanCanvas } from './plan-canvas';
 import type { EditorView } from './view-switch';
+import { ErrorBoundary } from '@/components/error-boundary';
 
 type EditorWorkspaceProps = {
     store: EditorStore;
@@ -85,13 +86,15 @@ export function EditorWorkspace({
                                         'border-r-2 border-foreground',
                                 )}
                             >
-                                <Scene
-                                    store={store}
-                                    stats={stats}
-                                    onStrokeStart={strokeStart}
-                                    onStrokeMove={strokeMove}
-                                    onStrokeEnd={strokeEnd}
-                                />
+                                <ErrorBoundary name="The 3D view">
+                                    <Scene
+                                        store={store}
+                                        stats={stats}
+                                        onStrokeStart={strokeStart}
+                                        onStrokeMove={strokeMove}
+                                        onStrokeEnd={strokeEnd}
+                                    />
+                                </ErrorBoundary>
                             </div>
                         )}
 
@@ -102,12 +105,14 @@ export function EditorWorkspace({
                             )}
                         >
                             <div className="absolute inset-0">
-                                <PlanCanvas
-                                    store={store}
-                                    onStrokeStart={strokeStart}
-                                    onStrokeMove={strokeMove}
-                                    onStrokeEnd={strokeEnd}
-                                />
+                                <ErrorBoundary name="The plan view">
+                                    <PlanCanvas
+                                        store={store}
+                                        onStrokeStart={strokeStart}
+                                        onStrokeMove={strokeMove}
+                                        onStrokeEnd={strokeEnd}
+                                    />
+                                </ErrorBoundary>
                             </div>
                         </div>
                     </div>

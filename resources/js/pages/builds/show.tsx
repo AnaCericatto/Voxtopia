@@ -13,6 +13,7 @@ import { countByStep } from '@/lib/build/steps';
 import { needsForStep, sortByCount, stepAtPosition } from '@/lib/build/viewer';
 import { edit, index } from '@/routes/builds';
 import type { Build, BuildLimits, PieceDescriptor } from '@/types';
+import { ErrorBoundary } from '@/components/error-boundary';
 
 type ShowBuildProps = {
     build: Build;
@@ -94,12 +95,14 @@ function Viewer({ build, opened, materials }: ViewerProps) {
             <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 <div className="relative min-h-0 flex-1">
                     <div className="absolute inset-0">
-                        <ViewerScene
-                            size={size}
-                            palette={palette}
-                            blocks={blocks}
-                            step={stepIndex}
-                        />
+                        <ErrorBoundary name="The 3D view">
+                            <ViewerScene
+                                size={size}
+                                palette={palette}
+                                blocks={blocks}
+                                step={stepIndex}
+                            />
+                        </ErrorBoundary>
                     </div>
                 </div>
 
