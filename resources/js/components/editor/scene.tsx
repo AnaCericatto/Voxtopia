@@ -1,13 +1,12 @@
 import { OrbitControls } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Canvas } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { MOUSE } from 'three';
 import { useStore } from 'zustand';
+import { pieceColor } from '@/lib/build/palette';
 import { resolveHover, sameHover } from '@/lib/build/picking';
 import type { Hover } from '@/lib/build/picking';
-import type { Cell } from '@/lib/build/state';
-import type { Block } from '@/lib/build/state';
+import type { Block, Cell } from '@/lib/build/state';
 import { lastShownStep } from '@/lib/build/steps';
 import type { EditorStore } from '@/lib/build/store';
 import { usesBrush } from '@/lib/build/tool';
@@ -16,15 +15,12 @@ import { BlockLayers } from './block-layers';
 import { Cursor } from './cursor';
 import { makeEdgeTexture } from './edge-texture';
 import { Floor } from './floor';
+import { SceneCanvas, SceneLights } from './scene-setup';
+import { useStroke } from './use-stroke';
+import type { StrokeHandlers } from './use-stroke';
 
-type SceneProps = {
+type SceneProps = StrokeHandlers & {
     store: EditorStore;
-    /** The left button went down on a cell. */
-    onStrokeStart?: (hover: Hover) => void;
-    /** With the left button held, the mouse moved to another cell. */
-    onStrokeMove?: (hover: Hover) => void;
-    /** The left button went up, or the mouse left the view. */
-    onStrokeEnd?: () => void;
     className?: string;
 };
 
@@ -46,63 +42,47 @@ export function Scene({
 
     const [hover, setHover] = useState<Hover | null>(null);
     const hoverRef = useRef<Hover | null>(null);
-    const drawingRef = useRef(false);
-
-    // The callbacks live in a ref so the handlers below never go stale.
-    const handlers = useRef({ onStrokeStart, onStrokeMove, onStrokeEnd });
-    useEffect(() => {
-        handlers.current = { onStrokeStart, onStrokeMove, onStrokeEnd };
+    const { start, move, end } = useStroke({
+        onStrokeStart,
+        onStrokeMove,
+        onStrokeEnd,
     });
 
     // Only re-render when the cell under the mouse really changes. With the button held,
     // each new cell is part of the stroke.
-    const updateHover = useCallback((next: Hover | null) => {
-        if (sameHover(hoverRef.current, next)) {
-            return;
-        }
+    const updateHover = useCallback(
+        (next: Hover | null) => {
+            if (sameHover(hoverRef.current, next)) {
+                return;
+            }
 
-        hoverRef.current = next;
-        setHover(next);
+            hoverRef.current = next;
+            setHover(next);
 
-        if (drawingRef.current && next !== null) {
-            handlers.current.onStrokeMove?.(next);
-        }
-    }, []);
-
-    const finishStroke = useCallback(() => {
-        if (!drawingRef.current) {
-            return;
-        }
-
-        drawingRef.current = false;
-        handlers.current.onStrokeEnd?.();
-    }, []);
+            if (next !== null) {
+                move(next);
+            }
+        },
+        [move],
+    );
 
     return (
-        <Canvas
+        <SceneCanvas
             className={className}
-            frameloop="demand"
-            dpr={[1, 2]}
-            camera={{
-                position: [size.w * 1.2, size.h * 1.6, size.d * 1.6],
-                fov: 45,
-                near: 0.1,
-                far: 1000,
-            }}
+            cameraPosition={[size.w * 1.2, size.h * 1.6, size.d * 1.6]}
             onContextMenu={(event) => event.preventDefault()}
             onPointerLeave={() => {
                 updateHover(null);
-                finishStroke();
+                end();
             }}
             onPointerDown={(event) => {
                 if (event.button === 0 && hoverRef.current !== null) {
-                    drawingRef.current = true;
-                    handlers.current.onStrokeStart?.(hoverRef.current);
+                    start(hoverRef.current);
                 }
             }}
             onPointerUp={(event) => {
                 if (event.button === 0) {
-                    finishStroke();
+                    end();
                 }
             }}
         >
@@ -111,7 +91,7 @@ export function Scene({
                 hover={hover}
                 updateHover={updateHover}
             />
-        </Canvas>
+        </SceneCanvas>
     );
 }
 
@@ -146,11 +126,6 @@ function SceneContents({ store, hover, updateHover }: SceneContentsProps) {
             ),
         [blocks, palette.length, hideAbove, layer, lastShown],
     );
-
-    const ghostColor =
-        selectedPiece === null
-            ? '#ffffff'
-            : (palette[selectedPiece]?.base_color ?? '#ffffff');
 
     const handleBlock = (block: Block, normal: Cell) => {
         updateHover(
@@ -194,13 +169,7 @@ function SceneContents({ store, hover, updateHover }: SceneContentsProps) {
 
     return (
         <>
-            <ambientLight intensity={1.1} />
-            <directionalLight
-                position={[size.w, size.h * 3, size.d * 0.5]}
-                intensity={1.6}
-            />
-
-            <color attach="background" args={['#eceff1']} />
+            <SceneLights size={size} />
 
             <BlockLayers
                 palette={palette}
@@ -220,7 +189,7 @@ function SceneContents({ store, hover, updateHover }: SceneContentsProps) {
                 brushWidth={brushWidth}
                 brushed={usesBrush(tool)}
                 size={size}
-                color={ghostColor}
+                color={pieceColor(palette, selectedPiece)}
             />
             <OrbitControls
                 makeDefault

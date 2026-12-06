@@ -8,12 +8,7 @@ import {
 } from 'three';
 import { gridLines } from '@/lib/build/grid';
 import type { BuildSize } from '@/types';
-
-// The 3D view keeps its own neutral colors: it must not depend on the site's design,
-// because the builds are for games with other palettes.
-const GROUND_COLOR = '#7bc47f';
-const LAYER_COLOR = '#6c8ead';
-const LINE_COLOR = '#6b7280';
+import { GROUND_COLOR, LAYER_COLOR, LINE_COLOR } from './scene-colors';
 
 type FloorProps = {
     size: BuildSize;

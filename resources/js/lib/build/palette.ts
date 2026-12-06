@@ -57,3 +57,17 @@ export function pruneUnused(
 
     return { palette: kept, indexes };
 }
+
+const NO_PIECE_COLOR = '#ffffff';
+
+/** The color of a piece, for the ghost under the mouse. White when none is selected. */
+export function pieceColor(
+    palette: PieceDescriptor[],
+    index: number | null,
+): string {
+    if (index === null) {
+        return NO_PIECE_COLOR;
+    }
+
+    return palette[index]?.base_color ?? NO_PIECE_COLOR;
+}

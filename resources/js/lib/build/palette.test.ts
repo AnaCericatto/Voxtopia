@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
-
-import { canUsePiece, pruneUnused, usedPieceCount } from './palette';
+import {
+    canUsePiece,
+    pieceColor,
+    pruneUnused,
+    usedPieceCount,
+} from './palette';
 import type { Block } from './state';
 import { piece } from './test-helpers';
 
@@ -57,5 +61,24 @@ describe('pruneUnused', () => {
 
     it('leaves an empty palette for a build without blocks', () => {
         expect(pruneUnused(palette, new Map()).palette).toEqual([]);
+    });
+});
+
+describe('pieceColor', () => {
+    const palette = [
+        { ...piece(0), base_color: '#ff0000' },
+        { ...piece(1), base_color: '#00ff00' },
+    ];
+
+    it('is the base color of the piece', () => {
+        expect(pieceColor(palette, 1)).toBe('#00ff00');
+    });
+
+    it('is white when no piece is selected', () => {
+        expect(pieceColor(palette, null)).toBe('#ffffff');
+    });
+
+    it('is white for an index outside the palette', () => {
+        expect(pieceColor(palette, 5)).toBe('#ffffff');
     });
 });
