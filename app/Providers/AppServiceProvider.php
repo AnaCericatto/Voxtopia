@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -31,8 +32,12 @@ class AppServiceProvider extends ServiceProvider
         JsonResource::withoutWrapping();
 
         // Saving a build: 30 a minute per person is far more than anyone clicks Save.
-        RateLimiter::for('build-saves', fn (Request $request): Limit => Limit::perMinute(30)
-            ->by((string) $request->user()->id));
+        RateLimiter::for('build-saves', function (Request $request): Limit {
+            /** @var User $user */
+            $user = $request->user();
+
+            return Limit::perMinute(30)->by((string) $user->id);
+        });
     }
 
     /**

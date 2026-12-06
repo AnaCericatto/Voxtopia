@@ -28,8 +28,11 @@ class BuildController extends Controller
     {
         Gate::authorize('viewAny', Build::class);
 
+        /** @var User $user */
+        $user = $request->user();
+
         // Not the `data` column: it can weigh half a megabyte per build.
-        $builds = $request->user()->builds()
+        $builds = $user->builds()
             ->select(['id', 'user_id', 'title', 'visibility', 'block_count', 'created_at', 'updated_at'])
             ->latest()
             ->orderByDesc('id')
