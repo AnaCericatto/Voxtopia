@@ -6,8 +6,7 @@ import {
     DoubleSide,
     Float32BufferAttribute,
 } from 'three';
-
-import { gridLines } from '@/lib/build/picking';
+import { gridLines } from '@/lib/build/grid';
 import type { BuildSize } from '@/types';
 
 // The 3D view keeps its own neutral colors: it must not depend on the site's design,
