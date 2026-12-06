@@ -2,28 +2,21 @@ import type { InertiaLinkProps } from '@inertiajs/react';
 import { usePage } from '@inertiajs/react';
 import { toUrl } from '@/lib/utils';
 
-export type IsCurrentUrlFn = (
+type IsCurrentUrlFn = (
     urlToCheck: NonNullable<InertiaLinkProps['href']>,
     currentUrl?: string,
     startsWith?: boolean,
 ) => boolean;
 
-export type IsCurrentOrParentUrlFn = (
+type IsCurrentOrParentUrlFn = (
     urlToCheck: NonNullable<InertiaLinkProps['href']>,
     currentUrl?: string,
 ) => boolean;
-
-export type WhenCurrentUrlFn = <TIfTrue, TIfFalse = null>(
-    urlToCheck: NonNullable<InertiaLinkProps['href']>,
-    ifTrue: TIfTrue,
-    ifFalse?: TIfFalse,
-) => TIfTrue | TIfFalse;
 
 type UseCurrentUrlReturn = {
     currentUrl: string;
     isCurrentUrl: IsCurrentUrlFn;
     isCurrentOrParentUrl: IsCurrentOrParentUrlFn;
-    whenCurrentUrl: WhenCurrentUrlFn;
 };
 
 export function useCurrentUrl(): UseCurrentUrlReturn {
@@ -66,18 +59,9 @@ export function useCurrentUrl(): UseCurrentUrlReturn {
         return isCurrentUrl(urlToCheck, currentUrl, true);
     };
 
-    const whenCurrentUrl: WhenCurrentUrlFn = <TIfTrue, TIfFalse = null>(
-        urlToCheck: NonNullable<InertiaLinkProps['href']>,
-        ifTrue: TIfTrue,
-        ifFalse: TIfFalse = null as TIfFalse,
-    ): TIfTrue | TIfFalse => {
-        return isCurrentUrl(urlToCheck) ? ifTrue : ifFalse;
-    };
-
     return {
         currentUrl: currentUrlPath,
         isCurrentUrl,
         isCurrentOrParentUrl,
-        whenCurrentUrl,
     };
 }
