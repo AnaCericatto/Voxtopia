@@ -7,7 +7,7 @@ import { deserialize, serialize } from './serialize';
 import { cellKey } from './state';
 import type { EditorBuild } from './state';
 import { createEditorStore } from './store';
-import { makeStore, piece } from './store.helpers';
+import { makeStore, piece } from './test-helpers';
 import { validateBuildData } from './validate';
 
 /** A small, repeatable random number generator, so a failing run can be repeated. */

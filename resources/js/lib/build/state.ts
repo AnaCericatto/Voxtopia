@@ -45,3 +45,8 @@ export function insideGrid(
 ): boolean {
     return x >= 0 && x < size.w && y >= 0 && y < size.h && z >= 0 && z < size.d;
 }
+
+/** The next quarter turn: 0, 1, 2, 3 and then 0 again. */
+export function nextRotation(rotation: Rotation): Rotation {
+    return ((rotation + 1) % 4) as Rotation;
+}

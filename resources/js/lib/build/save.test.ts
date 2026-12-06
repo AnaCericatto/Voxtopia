@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { markSavedIfUnchanged, takeSnapshot } from './save';
-import { makeStore } from './store.helpers';
+import { makeStore } from './test-helpers';
 
 describe('markSavedIfUnchanged', () => {
     it('marks the build as saved when nothing changed during the save', () => {

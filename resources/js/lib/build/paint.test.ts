@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { createPainter, describeStroke } from './paint';
 import type { PaintTotals } from './paint';
 import type { Hover } from './picking';
-import { makeStore } from './store.helpers';
+import { makeStore } from './test-helpers';
 
 const at = (
     x: number,

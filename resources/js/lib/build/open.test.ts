@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import vectors from '../../../../tests/fixtures/build-validation.json';
 import { openBuild } from './open';
 import { BuildFormatError } from './serialize';
-import { piece } from './store.helpers';
+import { piece } from './test-helpers';
 import type { BuildData } from '@/types';
 
 const limits = {

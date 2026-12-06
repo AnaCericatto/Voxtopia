@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { canUsePiece, pruneUnused, usedPieceCount } from './palette';
 import type { Block } from './state';
-import { piece } from './store.helpers';
+import { piece } from './test-helpers';
 
 const blocksOf = (...pieces: number[]) =>
     new Map<number, Block>(

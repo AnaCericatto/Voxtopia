@@ -11,7 +11,7 @@ import {
     planHover,
     zoomAt,
 } from './plan';
-import { makeStore } from './store.helpers';
+import { makeStore } from './test-helpers';
 
 const size = { w: 10, h: 4, d: 6 };
 

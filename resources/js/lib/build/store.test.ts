@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { cellKey } from './state';
-import { makeStore, piece } from './store.helpers';
+import { makeStore, piece } from './test-helpers';
 
 describe('place', () => {
     it('places a block with the selected piece, rotation and step', () => {

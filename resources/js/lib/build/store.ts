@@ -20,7 +20,7 @@ import {
 } from './history';
 import type { CellChange, History } from './history';
 import { serialize } from './serialize';
-import { cellKey, insideGrid } from './state';
+import { cellKey, insideGrid, nextRotation } from './state';
 import type { Block, EditorBuild } from './state';
 import type { ValidationLimits } from './validate';
 import { isStepShown, lastShownStep } from './steps';
@@ -408,7 +408,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
 
                 const after: Block = {
                     ...block,
-                    rotation: ((block.rotation + 1) % 4) as Rotation,
+                    rotation: nextRotation(block.rotation),
                 };
 
                 commit([{ key, before: block, after }]);
@@ -488,8 +488,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
 
             setRotation: (rotation) => set({ rotation }),
 
-            turnRotation: () =>
-                set({ rotation: ((get().rotation + 1) % 4) as Rotation }),
+            turnRotation: () => set({ rotation: nextRotation(get().rotation) }),
 
             addStep: (title) => {
                 const { build } = get();

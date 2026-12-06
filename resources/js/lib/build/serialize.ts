@@ -89,11 +89,7 @@ export function deserialize(
     // The checks above guarantee the shape.
     const valid = data as BuildData;
 
-    const samePalette =
-        palette.length === valid.palette.length &&
-        palette.every((piece, index) => piece.id === valid.palette[index]);
-
-    if (!samePalette) {
+    if (!samePieceIds(palette, valid.palette)) {
         throw new BuildFormatError(
             'The palette pieces do not match the build data.',
         );
@@ -118,4 +114,12 @@ export function deserialize(
         blocks,
         steps: steps.map((step) => ({ title: step.title, note: step.note })),
     };
+
+    /** Whether the pieces have exactly these ids, in this order. */
+    function samePieceIds(pieces: PieceDescriptor[], ids: string[]): boolean {
+        return (
+            pieces.length === ids.length &&
+            pieces.every((piece, index) => piece.id === ids[index])
+        );
+    }
 }

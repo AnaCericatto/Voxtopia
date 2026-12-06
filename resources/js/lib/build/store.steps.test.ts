@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { makeStore, piece } from './store.helpers';
+import { makeStore, piece } from './test-helpers';
 
 /**
  * Three steps and three blocks in a row: x = 0 is in step 0, x = 1 in step 1 and x = 2
