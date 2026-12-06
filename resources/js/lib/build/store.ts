@@ -25,23 +25,7 @@ import type { Block, EditorBuild } from './state';
 import type { ValidationLimits } from './validate';
 import { isStepShown, lastShownStep } from './steps';
 import { canUsePiece, usedPieceCount } from './palette';
-
-export type Tool =
-    | 'place'
-    | 'remove'
-    | 'replace'
-    | 'rotate'
-    | 'pick'
-    | 'assign';
-
-export function usesBrush(tool: Tool): boolean {
-    return (
-        tool === 'place' ||
-        tool === 'remove' ||
-        tool === 'replace' ||
-        tool === 'assign'
-    );
-}
+import type { Tool } from './tool';
 
 /** The limits the editor enforces while you build (config/builds.php). */
 export type EditorLimits = ValidationLimits & Pick<BuildLimits, 'steps'>;

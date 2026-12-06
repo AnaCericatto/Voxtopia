@@ -1,5 +1,6 @@
 import type { Cell, Hover } from './picking';
-import type { EditorStore, Tool } from './store';
+import type { EditorStore } from './store';
+import type { Tool } from './tool';
 
 /** What a whole stroke did, so the UI can say "placed 12, skipped 2". */
 export type PaintTotals = {

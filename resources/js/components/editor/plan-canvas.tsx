@@ -2,7 +2,6 @@ import { Maximize } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useStore } from 'zustand';
-
 import { Button } from '@/components/ui/button';
 import type { Hover } from '@/lib/build/picking';
 import {
@@ -15,8 +14,8 @@ import {
 } from '@/lib/build/plan';
 import type { PlanView } from '@/lib/build/plan';
 import { lastShownStep } from '@/lib/build/steps';
-import { usesBrush } from '@/lib/build/store';
 import type { EditorStore } from '@/lib/build/store';
+import { usesBrush } from '@/lib/build/tool';
 
 import { drawPlan } from './plan-draw';
 

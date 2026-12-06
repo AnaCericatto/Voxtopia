@@ -1,6 +1,5 @@
 import { Edges } from '@react-three/drei';
-
-import { brushExtent } from '@/lib/build/picking';
+import { brushExtent } from '@/lib/build/brush';
 import type { Hover } from '@/lib/build/picking';
 import type { BuildSize } from '@/types';
 

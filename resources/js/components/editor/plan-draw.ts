@@ -1,4 +1,4 @@
-import { brushExtent } from '@/lib/build/picking';
+import { brushExtent } from '@/lib/build/brush';
 import type { Hover } from '@/lib/build/picking';
 import type { PlanView } from '@/lib/build/plan';
 import type { Block } from '@/lib/build/state';

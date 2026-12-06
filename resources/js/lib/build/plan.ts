@@ -2,8 +2,8 @@ import type { BuildSize } from '@/types';
 import type { Hover } from './picking';
 import { cellKey } from './state';
 import type { Block } from './state';
-import type { Tool } from './store';
 import { isStepShown } from './steps';
+import type { Tool } from './tool';
 
 /**
  * The 2D plan is the build seen from above: x goes to the right and z goes down the

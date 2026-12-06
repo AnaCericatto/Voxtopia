@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     axisNormal,
-    brushExtent,
     floorCell,
     gridLines,
     resolveHover,
@@ -166,26 +165,6 @@ describe('sameHover', () => {
         ).toBe(false);
         expect(sameHover(a, null)).toBe(false);
         expect(sameHover(null, null)).toBe(true);
-    });
-});
-
-describe('brushExtent', () => {
-    it('is the brush box, cut where it would leave the grid', () => {
-        expect(brushExtent({ x: 0, y: 0, z: 0 }, 3, 2, size)).toEqual({
-            w: 3,
-            h: 2,
-            d: 3,
-        });
-        expect(brushExtent({ x: 5, y: 3, z: 4 }, 3, 4, size)).toEqual({
-            w: 1,
-            h: 2,
-            d: 2,
-        });
-        expect(brushExtent({ x: 0, y: 4, z: 0 }, 1, 1, size)).toEqual({
-            w: 1,
-            h: 1,
-            d: 1,
-        });
     });
 });
 
