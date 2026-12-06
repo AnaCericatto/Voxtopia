@@ -1,5 +1,7 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { PanelHeading } from '@/components/panel-heading';
+import { StepButton } from '@/components/step-button';
 import { Button } from '@/components/ui/button';
 import type { Need } from '@/lib/build/materials';
 import { isLastPosition, stepAtPosition } from '@/lib/build/viewer';
@@ -126,9 +128,9 @@ export function ViewerPanel({
                 )}
 
                 <section>
-                    <h3 className="mb-2 text-xs font-bold tracking-wide uppercase">
+                    <PanelHeading as="h3" className="mb-2">
                         Steps
-                    </h3>
+                    </PanelHeading>
                     <ol
                         ref={list}
                         className="relative flex max-h-56 flex-col gap-1 overflow-y-auto p-1.5"
@@ -158,33 +160,5 @@ export function ViewerPanel({
                 <MaterialsList title="Whole build" items={materials} />
             </div>
         </div>
-    );
-}
-
-type StepButtonProps = {
-    active: boolean;
-    onClick: () => void;
-    label: string;
-    title: string;
-    count?: number;
-};
-
-function StepButton({ active, onClick, label, title, count }: StepButtonProps) {
-    return (
-        <Button
-            variant="ghost"
-            size="sm"
-            aria-pressed={active}
-            className="w-full justify-start aria-pressed:border-foreground"
-            onClick={onClick}
-        >
-            <span className="w-8 shrink-0 text-left font-bold">{label}</span>
-            <span className="min-w-0 flex-1 truncate text-left">{title}</span>
-            {count !== undefined && (
-                <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                    {count}
-                </span>
-            )}
-        </Button>
     );
 }

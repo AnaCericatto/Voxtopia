@@ -1,17 +1,16 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { Head } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { BuildOpenError } from '@/components/builds/build-open-error';
 import { useViewerPosition } from '@/components/viewer/use-viewer-position';
 import { useViewerShortcuts } from '@/components/viewer/use-viewer-shortcuts';
+import { ViewerBar } from '@/components/viewer/viewer-bar';
 import { ViewerPanel } from '@/components/viewer/viewer-panel';
 import { ViewerScene } from '@/components/viewer/viewer-scene';
-import { needsForStep, sortByCount } from '@/lib/build/materials';
+import { materialsOf, needsForStep } from '@/lib/build/materials';
 import { deserialize } from '@/lib/build/serialize';
 import type { EditorBuild } from '@/lib/build/state';
 import { countByStep } from '@/lib/build/steps';
 import { stepAtPosition } from '@/lib/build/viewer';
-import { edit, index } from '@/routes/builds';
 import type { Build, BuildLimits, PieceDescriptor } from '@/types';
 
 type ShowBuildProps = {
@@ -28,31 +27,6 @@ type ViewerProps = {
     opened: EditorBuild;
     materials: PieceDescriptor[];
 };
-
-/** The bar above the viewer: back to the list, the title and the way to edit. */
-function ViewerBar({ build }: { build: Build }) {
-    return (
-        <div className="flex items-center gap-3 border-b-2 border-foreground bg-card px-3 py-2">
-            <Button asChild variant="ghost" size="sm">
-                <Link href={index()}>
-                    <ArrowLeft />
-                    My builds
-                </Link>
-            </Button>
-
-            <h1 className="min-w-0 flex-1 truncate font-semibold">
-                {build.title}
-            </h1>
-
-            <Button asChild variant="outline" size="sm">
-                <Link href={edit(build.id)}>
-                    <Pencil />
-                    Edit
-                </Link>
-            </Button>
-        </div>
-    );
-}
 
 function Viewer({ build, opened, materials }: ViewerProps) {
     const { steps, blocks, palette, size } = opened;
@@ -75,14 +49,7 @@ function Viewer({ build, opened, materials }: ViewerProps) {
     );
 
     // The server's list is the whole build; the step's list is counted here.
-    const wholeBuild = useMemo(
-        () =>
-            sortByCount(materials).map((piece) => ({
-                piece,
-                count: piece.count ?? 0,
-            })),
-        [materials],
-    );
+    const wholeBuild = useMemo(() => materialsOf(materials), [materials]);
 
     return (
         <div className="flex h-full flex-col">
@@ -148,9 +115,7 @@ function ShowBuild({ build, palette, materials, limits }: ShowBuildProps) {
                     This build cannot be opened
                 </h1>
                 <p className="text-muted-foreground">{opened.error}</p>
-                <Button asChild variant="outline">
-                    <Link href={index()}>Back to My builds</Link>
-                </Button>
+                <BuildOpenError message={opened.error} />;
             </div>
         );
     }

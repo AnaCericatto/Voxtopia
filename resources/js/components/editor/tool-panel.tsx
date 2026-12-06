@@ -1,5 +1,6 @@
 import { Eraser, ListOrdered, Pipette, Plus, Replace } from 'lucide-react';
 import { useStore } from 'zustand';
+import { PanelHeading } from '@/components/panel-heading';
 import { Button } from '@/components/ui/button';
 import type { EditorStore } from '@/lib/build/store';
 
@@ -16,9 +17,7 @@ export function ToolPanel({ store }: { store: EditorStore }) {
 
     return (
         <section>
-            <h2 className="mb-2 text-xs font-bold tracking-wide uppercase">
-                Tool
-            </h2>
+            <PanelHeading className="mb-2">Tool</PanelHeading>
 
             <div className="flex flex-col gap-2">
                 {TOOLS.map(({ tool, label, key, Icon }) => (

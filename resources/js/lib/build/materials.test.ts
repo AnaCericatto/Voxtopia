@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { PieceDescriptor } from '@/types';
 
-import { needsForStep, sortByCount } from './materials';
+import { materialsOf, needsForStep, sortByCount } from './materials';
 import type { Block } from './state';
 
 const pieceNamed = (id: string, name: string, count?: number) =>
@@ -79,5 +79,23 @@ describe('sortByCount', () => {
             'Red cube',
         ]);
         expect(pieces[0]?.name).toBe('Red cube');
+    });
+});
+
+describe('materialsOf', () => {
+    it('lists the pieces with their counts, the most used first', () => {
+        const red = pieceNamed('a', 'Red cube', 2);
+        const blue = pieceNamed('b', 'Blue cube', 9);
+
+        expect(materialsOf([red, blue])).toEqual([
+            { piece: blue, count: 9 },
+            { piece: red, count: 2 },
+        ]);
+    });
+
+    it('counts a piece without a count as 0', () => {
+        const red = pieceNamed('a', 'Red cube');
+
+        expect(materialsOf([red])).toEqual([{ piece: red, count: 0 }]);
     });
 });

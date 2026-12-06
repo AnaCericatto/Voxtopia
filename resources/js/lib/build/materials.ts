@@ -55,3 +55,14 @@ export function sortByCount(pieces: PieceDescriptor[]): PieceDescriptor[] {
         mostUsedFirst(a.count ?? 0, a.name, b.count ?? 0, b.name),
     );
 }
+
+/**
+ * The materials of the whole build as a list of needs, the most used first. The server
+ * counts the blocks of each piece (`count`), so nothing is counted again here.
+ */
+export function materialsOf(pieces: PieceDescriptor[]): Need[] {
+    return sortByCount(pieces).map((piece) => ({
+        piece,
+        count: piece.count ?? 0,
+    }));
+}

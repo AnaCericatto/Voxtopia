@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { ArrowLeft, Eye, Save } from 'lucide-react';
-import { index, show } from '@/routes/builds';
+import { Eye, Save } from 'lucide-react';
+import { show } from '@/routes/builds';
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
+import { BackToBuilds } from '@/components/builds/back-to-builds';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isSaveShortcut } from '@/lib/build/shortcuts';
@@ -46,12 +47,7 @@ export function BuildBar({ store, buildId, version, maxTitle }: BuildBarProps) {
 
     return (
         <div className="flex items-center gap-3 border-b-2 border-foreground bg-card px-3 py-2">
-            <Button asChild variant="ghost" size="sm">
-                <Link href={index()}>
-                    <ArrowLeft />
-                    My builds
-                </Link>
-            </Button>
+            <BackToBuilds />
 
             <label htmlFor="build-title" className="sr-only">
                 Build title
