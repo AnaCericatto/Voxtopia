@@ -11,6 +11,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class SaveBuild
 {
+    /** Where a block keeps its palette index: [x, y, z, paletteIndex, rotation, step]. */
+    private const PALETTE_INDEX = 3;
+
     /**
      * Saves the whole build in one transaction: title, data, block count, steps and the
      * derived materials list. The data must already be validated (ValidBuildData).
@@ -23,15 +26,7 @@ final class SaveBuild
      */
     public function handle(Build $build, string $title, array $data, array $steps, int $expectedVersion): Build
     {
-        // Only the known keys are stored, so nobody can keep extra JSON in the column.
-        // palette and blocks are already lists: ValidBuildData rejects anything else.
-        $clean = [
-            'version' => $data['version'],
-            'size' => ['w' => $data['size']['w'], 'h' => $data['size']['h'], 'd' => $data['size']['d']],
-            'palette' => $data['palette'],
-            'blocks' => $data['blocks'],
-        ];
-
+        $clean = $this->cleanData($data);
         $steps = array_values($steps);
 
         return DB::transaction(function () use ($build, $title, $clean, $steps, $expectedVersion): Build {
@@ -49,21 +44,48 @@ final class SaveBuild
             $build->updated_at = now(); // "last saved" changes even when only the steps changed
             $build->save();
 
-            $build->steps()->delete();
-            $build->steps()->createMany(array_map(
-                fn (array $step, int $position): array => [
-                    'position' => $position,
-                    'title' => $step['title'],
-                    'note' => $step['note'] ?? null,
-                ],
-                $steps,
-                array_keys($steps),
-            ));
+            $this->replaceSteps($build, $steps);
 
             $build->pieces()->sync($this->materials($clean));
 
             return $build;
         });
+    }
+
+    /**
+     * Only the known keys are stored, so nobody can keep extra JSON in the column.
+     * palette and blocks are already lists: ValidBuildData rejects anything else.
+     *
+     * @param  BuildData  $data
+     * @return BuildData
+     */
+    private function cleanData(array $data): array
+    {
+        return [
+            'version' => $data['version'],
+            'size' => ['w' => $data['size']['w'], 'h' => $data['size']['h'], 'd' => $data['size']['d']],
+            'palette' => $data['palette'],
+            'blocks' => $data['blocks'],
+        ];
+    }
+
+    /**
+     * Replaces all the steps of the build, in the order given.
+     *
+     * @param  list<array{title: string, note?: string|null}>  $steps
+     */
+    private function replaceSteps(Build $build, array $steps): void
+    {
+        $build->steps()->delete();
+        $build->steps()->createMany(array_map(
+            fn (array $step, int $position): array => [
+                'position' => $position,
+                'title' => $step['title'],
+                'note' => $step['note'] ?? null,
+            ],
+            $steps,
+            array_keys($steps),
+        ));
     }
 
     /**
@@ -76,7 +98,7 @@ final class SaveBuild
     {
         $materials = [];
 
-        foreach (array_count_values(array_column($clean['blocks'], 3)) as $paletteIndex => $count) {
+        foreach (array_count_values(array_column($clean['blocks'], self::PALETTE_INDEX)) as $paletteIndex => $count) {
             $materials[$clean['palette'][$paletteIndex]] = ['count' => $count];
         }
 
