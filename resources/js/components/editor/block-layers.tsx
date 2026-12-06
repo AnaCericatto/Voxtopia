@@ -19,7 +19,7 @@ type PieceInstancesProps = {
     blocks: Block[];
     texture: CanvasTexture;
     capacity: number;
-    onBlockPointer?: (block: Block, normal: Cell) => void; 
+    onBlockPointer?: (block: Block, normal: Cell) => void;
     dimBefore?: number | null;
 };
 

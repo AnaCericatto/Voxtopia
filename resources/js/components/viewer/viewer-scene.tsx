@@ -6,8 +6,8 @@ import { MOUSE } from 'three';
 import { BlockLayers } from '@/components/editor/block-layers';
 import { makeEdgeTexture } from '@/components/editor/edge-texture';
 import { Floor } from '@/components/editor/floor';
+import { frameBlocks } from '@/lib/build/camera';
 import type { Block } from '@/lib/build/state';
-import { frameBlocks } from '@/lib/build/viewer';
 import { visibleBlocksByPiece } from '@/lib/build/visible';
 import type { BuildSize, PieceDescriptor } from '@/types';
 

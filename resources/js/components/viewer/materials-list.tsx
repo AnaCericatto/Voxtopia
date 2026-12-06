@@ -1,4 +1,4 @@
-import type { Need } from '@/lib/build/viewer';
+import type { Need } from '@/lib/build/materials';
 
 type MaterialsListProps = {
     title: string;

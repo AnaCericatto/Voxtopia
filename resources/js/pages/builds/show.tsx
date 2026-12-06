@@ -1,16 +1,16 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
-
 import { Button } from '@/components/ui/button';
 import { useViewerPosition } from '@/components/viewer/use-viewer-position';
 import { useViewerShortcuts } from '@/components/viewer/use-viewer-shortcuts';
 import { ViewerPanel } from '@/components/viewer/viewer-panel';
 import { ViewerScene } from '@/components/viewer/viewer-scene';
+import { needsForStep, sortByCount } from '@/lib/build/materials';
 import { deserialize } from '@/lib/build/serialize';
 import type { EditorBuild } from '@/lib/build/state';
 import { countByStep } from '@/lib/build/steps';
-import { needsForStep, sortByCount, stepAtPosition } from '@/lib/build/viewer';
+import { stepAtPosition } from '@/lib/build/viewer';
 import { edit, index } from '@/routes/builds';
 import type { Build, BuildLimits, PieceDescriptor } from '@/types';
 

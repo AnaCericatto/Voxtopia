@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-
 import { Button } from '@/components/ui/button';
+import type { Need } from '@/lib/build/materials';
 import { isLastPosition, stepAtPosition } from '@/lib/build/viewer';
-import type { Need, ViewerPosition } from '@/lib/build/viewer';
+import type { ViewerPosition } from '@/lib/build/viewer';
 import { keepSelectedInView } from '@/lib/scroll';
 import type { BuildStep } from '@/types';
 

@@ -32,7 +32,7 @@ type Stroke = {
 export function createPainter(store: EditorStore) {
     let stroke: Stroke | null = null;
 
-        const apply = (current: Stroke, cell: Cell): void => {
+    const apply = (current: Stroke, cell: Cell): void => {
         const state = store.getState();
         const key = cellKey(state.build.size, cell.x, cell.y, cell.z);
 
