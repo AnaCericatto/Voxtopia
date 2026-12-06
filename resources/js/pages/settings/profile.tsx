@@ -35,7 +35,7 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description="Update your name, username, email address and bio"
                 />
 
                 <Form
