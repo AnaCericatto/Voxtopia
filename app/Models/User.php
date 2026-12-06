@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
@@ -36,6 +37,20 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasUlids, Notifiable, TwoFactorAuthenticatable;
 
+    /** @var list<string> */
+    public const RESERVED_USERNAMES = [
+        'admin', 'administrator', 'api', 'app', 'auth', 'build', 'builds', 'dashboard',
+        'explore', 'help', 'login', 'logout', 'me', 'new', 'null', 'official', 'pieces', 'register',
+        'root', 'search', 'settings', 'support', 'system', 'u', 'user', 'users', 'voxtopia',
+    ];
+
+    public const BIO_MAX_LENGTH = 280;
+
+    public static function normalizeUsername(string $username): string
+    {
+        return Str::lower(trim($username));
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -55,11 +70,4 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Build::class);
     }
-
-    /** @var list<string> */
-    public const RESERVED_USERNAMES = [
-        'admin', 'administrator', 'api', 'app', 'auth', 'build', 'builds', 'dashboard',
-        'explore', 'help', 'login', 'logout', 'me', 'new', 'null', 'official', 'pieces', 'register',
-        'root', 'search', 'settings', 'support', 'system', 'u', 'user', 'users', 'voxtopia',
-    ];
 }

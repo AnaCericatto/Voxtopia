@@ -14,9 +14,14 @@ import { send } from '@/routes/verification';
 type Props = {
     mustVerifyEmail: boolean;
     status?: string;
+    bioMaxLength: number;
 };
 
-export default function Profile({ mustVerifyEmail, status }: Props) {
+export default function Profile({
+    mustVerifyEmail,
+    status,
+    bioMaxLength,
+}: Props) {
     const user = useAuthUser();
 
     return (
@@ -112,7 +117,7 @@ export default function Profile({ mustVerifyEmail, status }: Props) {
                                 <Textarea
                                     id="bio"
                                     name="bio"
-                                    maxLength={280}
+                                    maxLength={bioMaxLength}
                                     defaultValue={user.bio ?? ''}
                                     placeholder="Tell people what you build"
                                 />

@@ -22,7 +22,7 @@ class ProfileUpdateRequest extends FormRequest
         }
 
         if (is_string($this->input('username'))) {
-            $this->merge(['username' => Str::lower(trim($this->input('username')))]);
+            $this->merge(['username' => User::normalizeUsername($this->input('username'))]);
         }
     }
 
