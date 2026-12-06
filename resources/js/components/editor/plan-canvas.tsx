@@ -151,8 +151,18 @@ export function PlanCanvas({
 
         const dpr = window.devicePixelRatio || 1;
 
-        canvas.width = Math.round(box.width * dpr);
-        canvas.height = Math.round(box.height * dpr);
+        // Assigning width or height reallocates the bitmap, even to the same value.
+        // drawPlan clears the canvas itself, so only do it when the size changed.
+        const pixelWidth = Math.round(box.width * dpr);
+        const pixelHeight = Math.round(box.height * dpr);
+
+        if (canvas.width !== pixelWidth) {
+            canvas.width = pixelWidth;
+        }
+
+        if (canvas.height !== pixelHeight) {
+            canvas.height = pixelHeight;
+        }
 
         const { current, below } = planBlocks(blocks, layer, lastShown);
 

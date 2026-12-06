@@ -107,15 +107,6 @@ export function Floor({
             </mesh>
 
             {/* A big invisible floor, so moving off the build area clears the cursor. */}
-            <mesh
-                rotation={[-Math.PI / 2, 0, 0]}
-                position={[size.w / 2, -0.01, size.d / 2]}
-                onPointerMove={onBackdropPointer}
-            >
-                <planeGeometry args={[reach, reach]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-            </mesh>
-
             {onBackdropPointer !== undefined && (
                 <mesh
                     rotation={[-Math.PI / 2, 0, 0]}
