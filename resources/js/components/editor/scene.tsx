@@ -1,4 +1,4 @@
-import { OrbitControls, Stats } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -25,8 +25,6 @@ type SceneProps = {
     onStrokeMove?: (hover: Hover) => void;
     /** The left button went up, or the mouse left the view. */
     onStrokeEnd?: () => void;
-    /** Shows an FPS counter (for the demo page). */
-    stats?: boolean;
     className?: string;
 };
 
@@ -42,7 +40,6 @@ export function Scene({
     onStrokeStart,
     onStrokeMove,
     onStrokeEnd,
-    stats = false,
     className,
 }: SceneProps) {
     const size = useStore(store, (state) => state.build.size);
@@ -114,7 +111,6 @@ export function Scene({
                 hover={hover}
                 updateHover={updateHover}
             />
-            {stats && <Stats />}
         </Canvas>
     );
 }
