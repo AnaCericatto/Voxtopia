@@ -3,7 +3,7 @@ import { Box, Menu } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/user-avatar';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -25,7 +25,6 @@ import {
 } from '@/components/ui/sheet';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { home, login, register } from '@/routes';
 import { index as buildsIndex } from '@/routes/builds';
@@ -45,7 +44,6 @@ const activeItemStyles =
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const { user } = usePage().props.auth;
-    const getInitials = useInitials();
     const { isCurrentUrl } = useCurrentUrl();
 
     const isGuest = user === null;
@@ -175,11 +173,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                         variant="ghost"
                                         className="size-10 rounded-full p-1"
                                     >
-                                        <Avatar className="size-8 overflow-hidden rounded-full">
-                                            <AvatarFallback className="rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white">
-                                                {getInitials(user.name)}
-                                            </AvatarFallback>
-                                        </Avatar>
+                                        <UserAvatar user={user} />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent

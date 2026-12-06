@@ -59,19 +59,17 @@ export default function ManageTwoFactor(props: Props) {
                         application on your phone.
                     </p>
 
-                    <div className="relative inline">
-                        <Form {...disable.form()}>
-                            {({ processing }) => (
-                                <Button
-                                    variant="destructive"
-                                    type="submit"
-                                    disabled={processing}
-                                >
-                                    Disable 2FA
-                                </Button>
-                            )}
-                        </Form>
-                    </div>
+                    <Form {...disable.form()}>
+                        {({ processing }) => (
+                            <Button
+                                variant="destructive"
+                                type="submit"
+                                disabled={processing}
+                            >
+                                Disable 2FA
+                            </Button>
+                        )}
+                    </Form>
 
                     <TwoFactorRecoveryCodes
                         recoveryCodesList={recoveryCodesList}
