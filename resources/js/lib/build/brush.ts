@@ -1,6 +1,5 @@
 import type { BuildSize } from '@/types';
-
-import type { Cell } from './picking';
+import type { Cell } from './state';
 
 /** The brush box: how many cells wide (x and z) and high (y) it is. */
 export type BrushSize = { width: number; height: number };

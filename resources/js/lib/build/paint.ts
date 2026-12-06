@@ -1,5 +1,6 @@
-import type { Cell, Hover } from './picking';
+import type { Hover } from './picking';
 import { cellKey } from './state';
+import type { Cell } from './state';
 import type { EditorStore } from './store';
 import type { Tool } from './tool';
 

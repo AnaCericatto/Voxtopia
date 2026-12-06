@@ -1,4 +1,5 @@
 import type { BuildSize } from '@/types';
+import { clamp } from './math';
 import type { Hover } from './picking';
 import { cellKey } from './state';
 import type { Block } from './state';
@@ -15,9 +16,6 @@ export type PlanView = { scale: number; x: number; y: number };
 /** The least and the most pixels one cell can be. */
 export const MIN_SCALE = 4;
 export const MAX_SCALE = 96;
-
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(Math.max(value, min), max);
 
 /** A view that shows the whole grid, centered, with a margin around it. */
 export function fitView(

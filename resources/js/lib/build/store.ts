@@ -1,6 +1,5 @@
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
-
 import type {
     BuildLimits,
     BuildStep,
@@ -33,6 +32,7 @@ import {
     popUndo,
     record,
 } from './history';
+import { clamp } from './math';
 import type { CellChange, History } from './history';
 import { canUsePiece, usedPieceCount } from './palette';
 import { serialize } from './serialize';
@@ -207,8 +207,8 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             return true;
         };
 
-        const clamp = (value: number, min: number, max: number): number =>
-            Math.min(Math.max(Math.trunc(value), min), max);
+        const clampWhole = (value: number, min: number, max: number): number =>
+            clamp(Math.trunc(value), min, max);
 
         const isShown = (block: Block): boolean => {
             const { hideLaterSteps, currentStep } = get();
@@ -368,15 +368,15 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             setTool: (tool) => set({ tool }),
 
             setLayer: (layer) =>
-                set({ layer: clamp(layer, 0, get().build.size.h - 1) }),
+                set({ layer: clampWhole(layer, 0, get().build.size.h - 1) }),
 
             setBrushHeight: (height) =>
-                set({ brushHeight: clamp(height, 1, get().build.size.h) }),
+                set({ brushHeight: clampWhole(height, 1, get().build.size.h) }),
 
             setBrushWidth: (width) => {
                 const { w, d } = get().build.size;
 
-                set({ brushWidth: clamp(width, 1, Math.min(w, d)) });
+                set({ brushWidth: clampWhole(width, 1, Math.min(w, d)) });
             },
 
             setHideAboveLayer: (hide) => set({ hideAboveLayer: hide }),

@@ -6,7 +6,7 @@ import {
     shortcutFor,
     wheelStep,
 } from './shortcuts';
-import type { KeyInput } from './shortcuts';
+import type { KeyInput } from './keys';
 import { makeStore } from './test-helpers';
 
 const key = (value: string, modifiers: Partial<KeyInput> = {}): KeyInput => ({

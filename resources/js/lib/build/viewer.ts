@@ -1,6 +1,7 @@
 import type { BuildSize, PieceDescriptor } from '@/types';
-
-import type { KeyInput } from './shortcuts';
+import { hasCommandKey } from './keys';
+import type { KeyInput } from './keys';
+import { clamp } from './math';
 import type { Block } from './state';
 
 /**
@@ -15,7 +16,7 @@ export function clampPosition(
     position: ViewerPosition,
     stepCount: number,
 ): ViewerPosition {
-    return Math.min(Math.max(Math.trunc(position), 0), stepCount);
+    return clamp(Math.trunc(position), 0, stepCount);
 }
 
 export function nextPosition(
@@ -51,7 +52,7 @@ export function stepAtPosition(position: ViewerPosition): number | null {
 /** Left and right arrows go to the previous and the next position. */
 export function viewerKey(input: KeyInput): 'previous' | 'next' | null {
     // Ctrl + arrow, Alt + arrow (browser back) and the like belong to the browser.
-    if (input.ctrlKey || input.metaKey || input.altKey || input.shiftKey) {
+    if (hasCommandKey(input) || input.altKey || input.shiftKey) {
         return null;
     }
 

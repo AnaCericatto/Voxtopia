@@ -1,18 +1,12 @@
 import type { EditorStore } from './store';
+import { hasCommandKey } from './keys';
+import type { KeyInput } from './keys';
 
 type ShortcutAction =
     | { type: 'tool'; tool: 'place' | 'remove' | 'replace' | 'assign' | 'pick' }
     | { type: 'layer'; delta: 1 | -1 }
     | { type: 'undo' }
     | { type: 'redo' };
-
-export type KeyInput = {
-    key: string;
-    ctrlKey: boolean;
-    metaKey: boolean;
-    shiftKey: boolean;
-    altKey: boolean;
-};
 
 /**
  * B place, E remove, R replace, A assign step, I pick, [ and ] (or Page Down and
@@ -26,7 +20,7 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
 
     const key = input.key.toLowerCase();
 
-    if (input.ctrlKey || input.metaKey) {
+    if (hasCommandKey(input)) {
         if (key === 'z') {
             return input.shiftKey ? { type: 'redo' } : { type: 'undo' };
         }
@@ -67,7 +61,7 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
 
 export function isSaveShortcut(input: KeyInput): boolean {
     return (
-        (input.ctrlKey || input.metaKey) &&
+        hasCommandKey(input) &&
         !input.shiftKey &&
         !input.altKey &&
         input.key.toLowerCase() === 's'

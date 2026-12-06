@@ -1,5 +1,8 @@
 import type { BuildSize, BuildStep, PieceDescriptor, Rotation } from '@/types';
 
+/** A cell of the grid. Also used for a point or a direction, which have the same shape. */
+export type Cell = { x: number; y: number; z: number };
+
 /** One block of the build, as the editor holds it. */
 export type Block = {
     x: number;

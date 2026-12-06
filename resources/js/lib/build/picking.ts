@@ -1,10 +1,7 @@
 import type { BuildSize } from '@/types';
-
 import { insideGrid } from './state';
+import type { Cell } from './state';
 import type { Tool } from './tool';
-
-/** A cell of the grid. Also used for a point or a direction, which have the same shape. */
-export type Cell = { x: number; y: number; z: number };
 
 /** What the mouse is pointing at in the 3D view. */
 export type Hit =

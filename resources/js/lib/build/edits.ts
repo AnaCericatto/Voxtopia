@@ -3,9 +3,8 @@ import type { Rotation } from '@/types';
 import { brushCells } from './brush';
 import type { BrushSize } from './brush';
 import type { CellChange } from './history';
-import type { Cell } from './picking';
 import { cellKey, insideGrid, nextRotation } from './state';
-import type { Block, EditorBuild } from './state';
+import type { Block, Cell, EditorBuild } from './state';
 
 /**
  * The rules of each editing tool, as pure functions: they look at the build and say

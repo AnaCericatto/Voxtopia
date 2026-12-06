@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-
 import type { PieceDescriptor } from '@/types';
-
-import type { KeyInput } from './shortcuts';
+import type { KeyInput } from './keys';
 import type { Block } from './state';
 import {
     clampPosition,
