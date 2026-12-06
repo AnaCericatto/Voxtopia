@@ -20,7 +20,7 @@ export const HISTORY_LIMIT = 100;
 
 export const emptyHistory: History = { undo: [], redo: [] };
 
-export function sameBlock(a: Block | undefined, b: Block | undefined): boolean {
+function sameBlock(a: Block | undefined, b: Block | undefined): boolean {
     if (a === undefined || b === undefined) {
         return a === b;
     }

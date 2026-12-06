@@ -15,7 +15,7 @@ export type ValidationLimits = Pick<
 
 /** Same as `data_version` and `max_errors` in config/builds.php. */
 export const BUILD_DATA_VERSION = 1;
-export const MAX_ERRORS = 10;
+const MAX_ERRORS = 10;
 
 /** Piece ids are lowercase ULIDs (what the server generates). */
 const PIECE_ID = /^[0-9a-z]{26}$/;

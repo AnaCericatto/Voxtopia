@@ -3,7 +3,7 @@ import type { PieceDescriptor } from '@/types';
 import type { Block } from './state';
 
 /** The palette indexes that at least one block uses. */
-export function usedPieceIndexes(blocks: Map<number, Block>): Set<number> {
+function usedPieceIndexes(blocks: Map<number, Block>): Set<number> {
     const used = new Set<number>();
 
     for (const block of blocks.values()) {

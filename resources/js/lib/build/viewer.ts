@@ -110,7 +110,7 @@ export function sortByCount(pieces: PieceDescriptor[]): PieceDescriptor[] {
     );
 }
 
-export type CameraFrame = {
+type CameraFrame = {
     /** What the camera looks at. */
     target: [number, number, number];
     /** Where the camera starts. */

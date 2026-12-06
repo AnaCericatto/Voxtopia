@@ -2,7 +2,7 @@ import type { EditorBuild } from './state';
 import type { EditorStore } from './store';
 
 /** What the build looked like at the moment a save started. */
-export type SaveSnapshot = { build: EditorBuild; title: string };
+type SaveSnapshot = { build: EditorBuild; title: string };
 
 export function takeSnapshot(store: EditorStore): SaveSnapshot {
     const { build, title } = store.getState();

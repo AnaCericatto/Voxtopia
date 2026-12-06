@@ -1,6 +1,6 @@
 import type { EditorStore } from './store';
 
-export type ShortcutAction =
+type ShortcutAction =
     | { type: 'tool'; tool: 'place' | 'remove' | 'replace' | 'assign' | 'pick' }
     | { type: 'layer'; delta: 1 | -1 }
     | { type: 'undo' }

@@ -13,7 +13,7 @@ const LINE_COLOR = '#6b7280';
 const BORDER_COLOR = '#374151';
 const CURSOR_COLOR = '#4b5563';
 
-export type PlanDrawing = {
+type PlanDrawing = {
     /** The size of the canvas in CSS pixels. */
     width: number;
     height: number;
