@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Builds\BuildLimits;
 use Closure;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class LimitRequestSize
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $max = (int) config('builds.limits.request_bytes');
+        $max = BuildLimits::fromConfig()->requestBytes;
 
         // The header can be missing (chunked uploads) or wrong, so the real body counts too.
         $length = max((int) $request->header('Content-Length', '0'), strlen($request->getContent()));

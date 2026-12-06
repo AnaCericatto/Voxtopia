@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\User;
 use App\Rules\ValidBuildData;
+use App\Support\Builds\BuildLimits;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -24,7 +25,7 @@ class UpdateBuildRequest extends FormRequest
      */
     public function rules(): array
     {
-        $limits = config('builds.limits');
+        $limits = BuildLimits::fromConfig();
 
         /** @var User $user */
         $user = $this->user();
@@ -34,10 +35,10 @@ class UpdateBuildRequest extends FormRequest
 
         return [
             'version' => ['required', 'integer', 'min:1'],
-            'title' => ['required', 'string', 'max:'.$limits['title']],
-            'steps' => ['required', 'array', 'min:1', 'max:'.$limits['steps']],
-            'steps.*.title' => ['required', 'string', 'max:'.$limits['step_title']],
-            'steps.*.note' => ['nullable', 'string', 'max:'.$limits['step_note']],
+            'title' => ['required', 'string', 'max:'.$limits->title],
+            'steps' => ['required', 'array', 'min:1', 'max:'.$limits->steps],
+            'steps.*.title' => ['required', 'string', 'max:'.$limits->stepTitle],
+            'steps.*.note' => ['nullable', 'string', 'max:'.$limits->stepNote],
             'data' => ['required', 'array', new ValidBuildData($user, $stepCount)],
         ];
     }

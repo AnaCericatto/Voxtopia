@@ -5,6 +5,7 @@ namespace App\Actions\Builds;
 use App\Enums\BuildVisibility;
 use App\Models\Build;
 use App\Models\User;
+use App\Support\Builds\BuildLimits;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -21,7 +22,7 @@ final class CreateBuild
             // Lock the user's row so two requests at the same time cannot both pass the limit check.
             User::query()->whereKey($user->id)->lockForUpdate()->first();
 
-            $limit = (int) config('builds.limits.builds_per_user');
+            $limit = BuildLimits::fromConfig()->buildsPerUser;
 
             if ($user->builds()->count() >= $limit) {
                 throw ValidationException::withMessages([

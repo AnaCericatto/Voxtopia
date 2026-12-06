@@ -17,21 +17,14 @@ final class BuildDataValidator
     /** Piece ids are lowercase ULIDs (what HasUlids generates). */
     private const PIECE_ID = '/^[0-9a-z]{26}\z/';
 
-    /**
-     * @param  array{width: int, height: int, depth: int, blocks: int, palette: int}  $limits
-     */
     public function __construct(
-        private readonly array $limits,
+        private readonly BuildLimits $limits,
         private readonly int $version,
-        private readonly int $maxErrors,
     ) {}
 
     public static function fromConfig(): self
     {
-        /** @var array{width: int, height: int, depth: int, blocks: int, palette: int} $limits */
-        $limits = config('builds.limits');
-
-        return new self($limits, (int) config('builds.data_version'), (int) config('builds.max_errors'));
+        return new self(BuildLimits::fromConfig(), (int) config('builds.data_version'));
     }
 
     /**
@@ -63,7 +56,7 @@ final class BuildDataValidator
             return [new BuildDataViolation(BuildDataError::DataInvalid)];
         }
 
-        if (count($blocks) > $this->limits['blocks']) {
+        if (count($blocks) > $this->limits->blocks) {
             return [new BuildDataViolation(BuildDataError::TooManyBlocks)];
         }
 
@@ -114,12 +107,12 @@ final class BuildDataValidator
                 }
             }
 
-            if (count($violations) >= $this->maxErrors) {
+            if (count($violations) >= $this->limits->maxErrors) {
                 break;
             }
         }
 
-        return array_slice($violations, 0, $this->maxErrors);
+        return array_slice($violations, 0, $this->limits->maxErrors);
     }
 
     /**
@@ -139,9 +132,9 @@ final class BuildDataValidator
             return null;
         }
 
-        if ($w < 1 || $w > $this->limits['width']
-            || $h < 1 || $h > $this->limits['height']
-            || $d < 1 || $d > $this->limits['depth']) {
+        if ($w < 1 || $w > $this->limits->width
+            || $h < 1 || $h > $this->limits->height
+            || $d < 1 || $d > $this->limits->depth) {
             return null;
         }
 
@@ -153,7 +146,7 @@ final class BuildDataValidator
      */
     private function isValidPalette(mixed $palette): bool
     {
-        if (! is_array($palette) || ! array_is_list($palette) || count($palette) > $this->limits['palette']) {
+        if (! is_array($palette) || ! array_is_list($palette) || count($palette) > $this->limits->palette) {
             return false;
         }
 
