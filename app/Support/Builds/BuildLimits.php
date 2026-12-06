@@ -28,18 +28,18 @@ final readonly class BuildLimits
     public static function fromConfig(): self
     {
         return new self(
-            width: (int) config('builds.limits.width'),
-            height: (int) config('builds.limits.height'),
-            depth: (int) config('builds.limits.depth'),
-            blocks: (int) config('builds.limits.blocks'),
-            palette: (int) config('builds.limits.palette'),
-            steps: (int) config('builds.limits.steps'),
-            buildsPerUser: (int) config('builds.limits.builds_per_user'),
-            title: (int) config('builds.limits.title'),
-            stepTitle: (int) config('builds.limits.step_title'),
-            stepNote: (int) config('builds.limits.step_note'),
-            requestBytes: (int) config('builds.limits.request_bytes'),
-            maxErrors: (int) config('builds.max_errors'),
+            width: config()->integer('builds.limits.width'),
+            height: config()->integer('builds.limits.height'),
+            depth: config()->integer('builds.limits.depth'),
+            blocks: config()->integer('builds.limits.blocks'),
+            palette: config()->integer('builds.limits.palette'),
+            steps: config()->integer('builds.limits.steps'),
+            buildsPerUser: config()->integer('builds.limits.builds_per_user'),
+            title: config()->integer('builds.limits.title'),
+            stepTitle: config()->integer('builds.limits.step_title'),
+            stepNote: config()->integer('builds.limits.step_note'),
+            requestBytes: config()->integer('builds.limits.request_bytes'),
+            maxErrors: config()->integer('builds.max_errors'),
         );
     }
 }

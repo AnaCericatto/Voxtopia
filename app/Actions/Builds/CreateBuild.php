@@ -34,7 +34,7 @@ final class CreateBuild
             $build->visibility = BuildVisibility::Private;
             $build->block_count = 0;
             $build->data = [
-                'version' => (int) config('builds.data_version'),
+                'version' => config()->integer('builds.data_version'),
                 'size' => ['w' => $width, 'h' => $height, 'd' => $depth],
                 'palette' => [],
                 'blocks' => [],

@@ -24,7 +24,7 @@ final class BuildDataValidator
 
     public static function fromConfig(): self
     {
-        return new self(BuildLimits::fromConfig(), (int) config('builds.data_version'));
+        return new self(BuildLimits::fromConfig(), config()->integer('builds.data_version'));
     }
 
     /**

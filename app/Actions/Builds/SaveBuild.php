@@ -30,8 +30,7 @@ final class SaveBuild
         $steps = array_values($steps);
 
         return DB::transaction(function () use ($build, $title, $clean, $steps, $expectedVersion): Build {
-            // Lock the row, so two saves at the same time cannot both pass the check.
-            $current = (int) Build::query()->whereKey($build->getKey())->lockForUpdate()->value('version');
+            $current = $this->lockedVersion($build);
 
             if ($current !== $expectedVersion) {
                 throw ValidationException::withMessages(['version' => __('builds.conflict')]);
@@ -50,6 +49,18 @@ final class SaveBuild
 
             return $build;
         });
+    }
+
+    /**
+     * The stored version of the build. The row is locked until the transaction ends, so
+     * two saves at the same time cannot both pass the check. 0 when the row is gone: no
+     * editor ever starts from version 0, so that counts as a conflict.
+     */
+    private function lockedVersion(Build $build): int
+    {
+        $version = Build::query()->whereKey($build->getKey())->lockForUpdate()->value('version');
+
+        return is_numeric($version) ? (int) $version : 0;
     }
 
     /**

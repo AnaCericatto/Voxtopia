@@ -55,9 +55,10 @@ class ValidBuildData implements ValidationRule
      */
     private function unavailablePieces(array $palette): array
     {
-        $visible = array_flip(
-            Piece::query()->visibleTo($this->user)->whereIn('id', $palette)->pluck('id')->all()
-        );
+        /** @var list<string> $visibleIds */
+        $visibleIds = Piece::query()->visibleTo($this->user)->whereIn('id', $palette)->pluck('id')->all();
+
+        $visible = array_flip($visibleIds);
 
         $violations = [];
 
