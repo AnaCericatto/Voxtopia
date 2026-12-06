@@ -4,6 +4,7 @@ import type { EditorStore } from './store';
 /** What the build looked like at the moment a save started. */
 type SaveSnapshot = { build: EditorBuild; title: string };
 
+/** Remembers the build and title as they are right now, when a save starts. */
 export function takeSnapshot(store: EditorStore): SaveSnapshot {
     const { build, title } = store.getState();
 
