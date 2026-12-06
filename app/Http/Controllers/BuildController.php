@@ -75,7 +75,7 @@ class BuildController extends Controller
 
     public function edit(Build $build): Response
     {
-        Gate::authorize('view', $build);
+        Gate::authorize('update', $build);
 
         $build->load('steps');
 

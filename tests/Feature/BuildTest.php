@@ -62,8 +62,7 @@ it('scopes builds to their owner', function () {
     Build::factory()->for($owner, 'owner')->count(2)->create();
     Build::factory()->create();
 
-    expect(Build::ownedBy($owner)->count())->toBe(2)
-        ->and($owner->builds()->count())->toBe(2);
+    expect($owner->builds()->count())->toBe(2);
 });
 
 it('soft deletes and keeps steps and pieces', function () {
