@@ -51,6 +51,14 @@ export default defineConfig({
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
         ],
+        rules: {
+            eqeqeq: 'error',
+            // console.warn and console.error are allowed: they report real problems.
+            'no-console': ['error', { allow: ['warn', 'error'] }],
+            'typescript/no-explicit-any': 'error',
+            'typescript/no-non-null-assertion': 'error',
+            'typescript/consistent-type-imports': 'error',
+        },
         options: {
             denyWarnings: true,
             typeAware: true,
