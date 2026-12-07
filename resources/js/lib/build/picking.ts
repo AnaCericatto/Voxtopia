@@ -1,6 +1,7 @@
 import type { BuildSize } from '@/types';
 import { insideGrid } from './state';
 import type { Cell } from './state';
+import { usesBrush } from './tool';
 import type { Tool } from './tool';
 
 /** What the mouse is pointing at in the 3D view. */
@@ -45,7 +46,11 @@ export function floorCell(point: Cell, layer: number): Cell {
  * What the cursor should show for a hit.
  * - Place tool: a ghost in the free cell next to the face that was hit, or in the
  *   cell of the current layer when the floor was hit.
- * - Any other tool: an outline around the block that was hit; the floor is ignored.
+ * - A tool that works on an area (remove, replace, assign step): an outline around the
+ *   block that was hit, or around the cell of the current layer when the floor was hit.
+ *   The area is a brush box, so the mouse does not need a block under it.
+ * - Rotate and pick: an outline around the block that was hit; the floor is ignored,
+ *   because they need a block.
  */
 export function resolveHover(
     hit: Hit | null,
@@ -58,8 +63,18 @@ export function resolveHover(
     }
 
     if (tool !== 'place') {
-        return hit.kind === 'block'
-            ? { cell: hit.block, mode: 'outline' }
+        if (hit.kind === 'block') {
+            return { cell: hit.block, mode: 'outline' };
+        }
+
+        if (!usesBrush(tool)) {
+            return null;
+        }
+
+        const cell = floorCell(hit.point, layer);
+
+        return insideGrid(size, cell.x, cell.y, cell.z)
+            ? { cell, mode: 'outline' }
             : null;
     }
 

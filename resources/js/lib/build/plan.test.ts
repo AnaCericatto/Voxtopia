@@ -107,12 +107,31 @@ describe('planHover', () => {
         ).toEqual({ cell: { x: 2, y: 1, z: 3 }, mode: 'ghost' });
     });
 
-    it('shows an outline only on cells that have a block for the other tools', () => {
+    it('shows an outline on any cell of the current layer for the tools that work on an area', () => {
         const store = makeStore();
         store.getState().place(2, 0, 3);
         const { build } = store.getState();
 
-        for (const tool of ['remove', 'replace', 'assign', 'pick'] as const) {
+        for (const tool of ['remove', 'replace', 'assign'] as const) {
+            // A cell with a block and an empty cell, on layer 0 and on layer 1.
+            for (const [x, z, layer] of [
+                [2, 3, 0],
+                [1, 1, 0],
+                [2, 3, 1],
+            ] as const) {
+                expect(
+                    planHover({ x, z }, tool, build.size, layer, build.blocks),
+                ).toEqual({ cell: { x, y: layer, z }, mode: 'outline' });
+            }
+        }
+    });
+
+    it('shows an outline only on cells that have a block for rotate and pick', () => {
+        const store = makeStore();
+        store.getState().place(2, 0, 3);
+        const { build } = store.getState();
+
+        for (const tool of ['rotate', 'pick'] as const) {
             expect(
                 planHover({ x: 2, z: 3 }, tool, build.size, 0, build.blocks),
             ).toEqual({ cell: { x: 2, y: 0, z: 3 }, mode: 'outline' });
@@ -134,10 +153,10 @@ describe('planHover', () => {
 
         // With only step 0 shown, the block is not drawn, so there is nothing to point at.
         expect(
-            planHover({ x: 2, z: 3 }, 'remove', build.size, 0, build.blocks, 0),
+            planHover({ x: 2, z: 3 }, 'pick', build.size, 0, build.blocks, 0),
         ).toBeNull();
         expect(
-            planHover({ x: 2, z: 3 }, 'remove', build.size, 0, build.blocks, 1),
+            planHover({ x: 2, z: 3 }, 'pick', build.size, 0, build.blocks, 1),
         ).toEqual({ cell: { x: 2, y: 0, z: 3 }, mode: 'outline' });
     });
 });

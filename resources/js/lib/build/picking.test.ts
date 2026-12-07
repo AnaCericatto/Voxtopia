@@ -118,7 +118,7 @@ describe('resolveHover with the place tool', () => {
 describe('resolveHover with the other tools', () => {
     const block = { x: 2, y: 1, z: 2 };
 
-    it.each(['remove', 'rotate', 'pick'] as const)(
+    it.each(['remove', 'replace', 'assign', 'rotate', 'pick'] as const)(
         'outlines the block with %s',
         (tool) => {
             const hover = resolveHover(
@@ -132,16 +132,50 @@ describe('resolveHover with the other tools', () => {
         },
     );
 
-    it('ignores the floor', () => {
-        expect(
-            resolveHover(
-                { kind: 'floor', point: { x: 1, y: 0, z: 1 } },
-                'remove',
+    it.each(['remove', 'replace', 'assign'] as const)(
+        'outlines the cell of the current layer when the floor is hit with %s',
+        (tool) => {
+            const hover = resolveHover(
+                { kind: 'floor', point: { x: 4.5, y: 2, z: 1.2 } },
+                tool,
                 size,
-                0,
-            ),
-        ).toBe(null);
-    });
+                2,
+            );
+
+            expect(hover).toEqual({
+                cell: { x: 4, y: 2, z: 1 },
+                mode: 'outline',
+            });
+        },
+    );
+
+    it.each(['remove', 'replace', 'assign'] as const)(
+        'shows nothing when the floor is hit outside the grid with %s',
+        (tool) => {
+            expect(
+                resolveHover(
+                    { kind: 'floor', point: { x: 6.2, y: 0, z: 1 } },
+                    tool,
+                    size,
+                    0,
+                ),
+            ).toBe(null);
+        },
+    );
+
+    it.each(['rotate', 'pick'] as const)(
+        'ignores the floor with %s, because it needs a block',
+        (tool) => {
+            expect(
+                resolveHover(
+                    { kind: 'floor', point: { x: 1, y: 0, z: 1 } },
+                    tool,
+                    size,
+                    0,
+                ),
+            ).toBe(null);
+        },
+    );
 });
 
 describe('sameHover', () => {

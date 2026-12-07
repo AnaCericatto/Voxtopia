@@ -121,6 +121,24 @@ describe('painting with the other tools', () => {
         expect(store.getState().build.blocks.size).toBe(3);
     });
 
+    it('remove starts on an empty cell and still erases the blocks it passes', () => {
+        const store = row();
+        store.getState().setTool('remove');
+        const painter = createPainter(store);
+
+        painter.start(at(5, 0, 0, 'outline')); // nothing here
+        painter.move(at(2, 0, 0, 'outline'));
+        painter.move(at(1, 0, 0, 'outline'));
+        const totals = painter.end();
+
+        expect(totals?.removed).toBe(2);
+        expect(store.getState().build.blocks.size).toBe(1);
+
+        store.getState().undo();
+
+        expect(store.getState().build.blocks.size).toBe(3);
+    });
+
     it('rotate turns each block once', () => {
         const store = row();
         store.getState().setTool('rotate');
