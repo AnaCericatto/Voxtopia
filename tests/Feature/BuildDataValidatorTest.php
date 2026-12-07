@@ -3,24 +3,6 @@
 use App\Enums\BuildDataError;
 use App\Support\Builds\BuildDataValidator;
 
-const PIECE_A = '01aaaaaaaaaaaaaaaaaaaaaaaa';
-
-/**
- * Builds valid data for a grid with the given blocks.
- *
- * @param  list<mixed>  $blocks
- * @return array<string, mixed>
- */
-function buildData(array $blocks = [], int $w = 64, int $h = 32, int $d = 64): array
-{
-    return [
-        'version' => 1,
-        'size' => ['w' => $w, 'h' => $h, 'd' => $d],
-        'palette' => [PIECE_A],
-        'blocks' => $blocks,
-    ];
-}
-
 // The same vectors run in Vitest, so PHP and TypeScript cannot drift apart.
 dataset('build-validation vectors', function () {
     $file = json_decode(

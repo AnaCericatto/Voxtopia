@@ -15,10 +15,7 @@ test('two factor challenge redirects to login when not authenticated', function 
 });
 
 test('two factor challenge can be rendered', function () {
-    Features::twoFactorAuthentication([
-        'confirm' => true,
-        'confirmPassword' => true,
-    ]);
+    useTwoFactorWithConfirmation();
 
     $user = User::factory()->withTwoFactor()->create();
 

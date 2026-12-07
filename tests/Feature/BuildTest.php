@@ -9,18 +9,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-function rawBuildRow(array $overrides = []): array
-{
-    return array_merge([
-        'id' => (string) Str::ulid(),
-        'user_id' => User::factory()->create()->id,
-        'title' => 'Hut',
-        'data' => '{}',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ], $overrides);
-}
-
 it('uses a ULID and keeps data as an array', function () {
     $build = Build::factory()->create(['data' => ['version' => 1, 'blocks' => []]]);
 
