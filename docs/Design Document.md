@@ -352,12 +352,13 @@ Rule: each feature PR includes its tests. CI must be green to merge.
 | M0 | Foundations | Repo, Docker + Postgres, CI, auth, layout, docs in place |
 | M1 | Pieces + editor parity | Official color cubes from the DB; editor, save and viewer work as in v1 (ported, in TS) |
 | M2 | Sharing | Visibility, copy, profiles, likes |
+| M2.5 | AI + sign-in | AI photo to draft build (Python/FastAPI, cubes only), Google sign-in, passkeys. See `docs/m2.5-ai-and-sign-in.md` |
 | M3 | Discovery | Games, tags, search page |
 | M4 | Custom cubes | Upload textures, own pieces, publish pieces, fallback rule (R2) |
 | M5 | Shapes | Templates (stairs, slab, roof, panel, post, fence, curved block), parameters, flips, material slots, shape mode in the Studio, official shapes |
 | M6 | Decor | Image items |
 | M7 | Hardening | Moderation, quotas, S3 storage, thumbnails, deploy |
 | M8 | Shape modeler | Users assemble their own parts (box, wedge, cylinder, cone, profile) |
-| M9 | AI | Photo → shape plan → build, using cubes and shapes |
+| M9 | AI with shapes | Photo → shape plan → build, using cubes and shapes (extends M2.5) |
 
-**Progress.** M0 is done (tag v0.0.1). M1 is done (tag v1.0.0): official pieces, the build data format and its validation (PHP and TypeScript), the builds API, My builds and New build, and the editor with 3D and 2D plan views, tools, brushes, layers, steps, undo/redo, collapsible panels and Save, plus the viewer. M2 (sharing) is next. Versions follow the milestones: M0 is v0.0.1, M1 is v1.0.0.
+**Progress.** M0 is done (tag v0.0.1). M1 is done (tag v1.0.0): official pieces, the build data format and its validation (PHP and TypeScript), the builds API, My builds and New build, and the editor with 3D and 2D plan views, tools, brushes, layers, steps, undo/redo, collapsible panels and Save, plus the viewer. M2 (sharing) is next then M2.5. Versions follow the milestones: M0 is v0.0.1, M1 is v1.0.0.
