@@ -228,3 +228,145 @@ describe('hideLaterSteps', () => {
         expect(store.getState().remove(2, 0, 0).removed).toBe(1);
     });
 });
+
+describe('steps', () => {
+    it('sends new blocks to the current step', () => {
+        const store = makeStore();
+        store.getState().place(0, 0, 0);
+
+        store.getState().addStep();
+        store.getState().place(1, 0, 0);
+
+        const steps = [...store.getState().build.blocks.values()]
+            .sort((a, b) => a.x - b.x)
+            .map((block) => block.step);
+
+        expect(steps).toEqual([0, 1]);
+        expect(store.getState().currentStep).toBe(1);
+    });
+
+    it('lets you add a forgotten block to an earlier step', () => {
+        const store = makeStore({ steps: 3 });
+        store.getState().setCurrentStep(2);
+        store.getState().place(0, 0, 0);
+
+        store.getState().setCurrentStep(0);
+        store.getState().place(1, 0, 0);
+
+        expect(store.getState().build.blocks.get(1)?.step).toBe(0);
+    });
+
+    it('adds a step with a default or a given title', () => {
+        const store = makeStore();
+
+        store.getState().addStep();
+        store.getState().addStep('Roof');
+
+        expect(store.getState().build.steps.map((s) => s.title)).toEqual([
+            'Step 1',
+            'Step 2',
+            'Roof',
+        ]);
+    });
+
+    it('stops at the step limit', () => {
+        const store = makeStore({ limits: { steps: 2 } });
+
+        expect(store.getState().addStep()).toBe(true);
+        expect(store.getState().addStep()).toBe(false);
+        expect(store.getState().build.steps).toHaveLength(2);
+    });
+
+    it('edits the title and the instructions', () => {
+        const store = makeStore();
+
+        store.getState().updateStep(0, { title: 'Walls', note: 'Start here' });
+
+        expect(store.getState().build.steps[0]).toEqual({
+            title: 'Walls',
+            note: 'Start here',
+        });
+        expect(store.getState().updateStep(7, { title: 'x' })).toBe(false);
+    });
+
+    it('ignores a current step that does not exist', () => {
+        const store = makeStore();
+
+        store.getState().setCurrentStep(4);
+
+        expect(store.getState().currentStep).toBe(0);
+    });
+});
+
+describe('deleteStep', () => {
+    function oneBlockPerStep() {
+        const store = makeStore({ steps: 3 });
+
+        // One block per step: x = step.
+        for (const step of [0, 1, 2]) {
+            store.getState().setCurrentStep(step);
+            store.getState().place(step, 0, 0);
+        }
+
+        return store;
+    }
+
+    const stepOfBlock = (store: ReturnType<typeof makeStore>, x: number) =>
+        store.getState().build.blocks.get(x)?.step;
+
+    it('moves its blocks to the previous step and shifts the later ones', () => {
+        const store = oneBlockPerStep();
+
+        expect(store.getState().deleteStep(1)).toBe(true);
+
+        expect(store.getState().build.steps.map((s) => s.title)).toEqual([
+            'Step 1',
+            'Step 3',
+        ]);
+        expect(stepOfBlock(store, 0)).toBe(0);
+        expect(stepOfBlock(store, 1)).toBe(0); // was step 1, now with step 0
+        expect(stepOfBlock(store, 2)).toBe(1); // was step 2, now step 1
+    });
+
+    it('keeps the current step on the same step', () => {
+        const store = oneBlockPerStep();
+
+        store.getState().setCurrentStep(2);
+        store.getState().deleteStep(1);
+
+        expect(store.getState().currentStep).toBe(1);
+    });
+
+    it('moves the current step back when it is the deleted one', () => {
+        const store = oneBlockPerStep();
+
+        store.getState().setCurrentStep(1);
+        store.getState().deleteStep(1);
+
+        expect(store.getState().currentStep).toBe(0);
+    });
+
+    it('does not delete the first step or a step that does not exist', () => {
+        const store = oneBlockPerStep();
+
+        expect(store.getState().deleteStep(0)).toBe(false);
+        expect(store.getState().deleteStep(3)).toBe(false);
+        expect(store.getState().build.steps).toHaveLength(3);
+    });
+
+    it('does not delete the only step', () => {
+        const store = makeStore();
+
+        expect(store.getState().deleteStep(0)).toBe(false);
+    });
+
+    it('clears the undo history', () => {
+        const store = oneBlockPerStep();
+        expect(store.getState().canUndo).toBe(true);
+
+        store.getState().deleteStep(2);
+
+        expect(store.getState().canUndo).toBe(false);
+        expect(store.getState().canRedo).toBe(false);
+    });
+});
