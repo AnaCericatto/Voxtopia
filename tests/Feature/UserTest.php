@@ -12,3 +12,7 @@ it('uses a ULID as its primary key', function () {
 it('does not let anyone register the system username', function () {
     expect(User::RESERVED_USERNAMES)->toContain('official', 'system');
 });
+
+it('stores usernames in lowercase without surrounding spaces', function () {
+    expect(User::normalizeUsername('  Ana_Builds '))->toBe('ana_builds');
+});

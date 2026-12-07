@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vite-plus/test';
-
-import type { Block } from './state';
-import { countByStep, isStepShown, lastShownStep } from './steps';
-
-function blockIn(step: number, x: number): [number, Block] {
-    return [x, { x, y: 0, z: 0, piece: 0, rotation: 0, step }];
-}
+import {
+    countByStep,
+    isStepShown,
+    lastShownStep,
+    removeStep,
+    stepAfterRemoving,
+} from './steps';
+import { blockEntry } from './test-helpers';
 
 describe('countByStep', () => {
     it('counts the blocks of each step', () => {
         const blocks = new Map([
-            blockIn(0, 0),
-            blockIn(0, 1),
-            blockIn(2, 2),
-            blockIn(2, 3),
-            blockIn(2, 4),
+            blockEntry(0, 0, 0, { step: 0 }),
+            blockEntry(1, 0, 0, { step: 0 }),
+            blockEntry(2, 0, 0, { step: 2 }),
+            blockEntry(3, 0, 0, { step: 2 }),
+            blockEntry(4, 0, 0, { step: 2 }),
         ]);
 
         expect(countByStep(blocks, 3)).toEqual([2, 0, 3]);
@@ -25,7 +26,11 @@ describe('countByStep', () => {
     });
 
     it('ignores a block that points at a step that does not exist', () => {
-        const blocks = new Map([blockIn(0, 0), blockIn(5, 1), blockIn(-1, 2)]);
+        const blocks = new Map([
+            blockEntry(0, 0, 0, { step: 0 }),
+            blockEntry(1, 0, 0, { step: 5 }),
+            blockEntry(2, 0, 0, { step: -1 }),
+        ]);
 
         expect(countByStep(blocks, 2)).toEqual([1, 0]);
     });
@@ -51,5 +56,41 @@ describe('isStepShown', () => {
         expect(isStepShown(1, 2)).toBe(true);
         expect(isStepShown(2, 2)).toBe(true);
         expect(isStepShown(3, 2)).toBe(false);
+    });
+});
+
+describe('stepAfterRemoving', () => {
+    it('keeps the steps before the removed one', () => {
+        expect(stepAfterRemoving(0, 2)).toBe(0);
+        expect(stepAfterRemoving(1, 2)).toBe(1);
+    });
+
+    it('sends the removed step to the previous one', () => {
+        expect(stepAfterRemoving(2, 2)).toBe(1);
+    });
+
+    it('moves the later steps down by one', () => {
+        expect(stepAfterRemoving(3, 2)).toBe(2);
+        expect(stepAfterRemoving(7, 2)).toBe(6);
+    });
+});
+
+describe('removeStep', () => {
+    it('renumbers the blocks and leaves the other ones as they are', () => {
+        const blocks = new Map([
+            blockEntry(0, 0, 0, { step: 0 }),
+            blockEntry(1, 0, 0, { step: 1 }),
+            blockEntry(2, 0, 0, { step: 2 }),
+            blockEntry(3, 0, 0, { step: 3 }),
+        ]);
+
+        const next = removeStep(blocks, 2);
+
+        expect([...next.values()].map((block) => block.step)).toEqual([
+            0, 1, 1, 2,
+        ]);
+        expect(next.get(0)).toBe(blocks.get(0));
+        expect(next.get(1)).toBe(blocks.get(1));
+        expect(blocks.get(2)?.step).toBe(2);
     });
 });

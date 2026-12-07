@@ -20,8 +20,6 @@ type EditorWorkspaceProps = {
     store: EditorStore;
     pieces: PieceDescriptor[];
     limits: EditorLimits & Pick<BuildLimits, 'step_title' | 'step_note'>;
-    /** Shows an FPS counter on the canvas (for the demo page). */
-    stats?: boolean;
 };
 
 /**
@@ -34,7 +32,6 @@ export function EditorWorkspace({
     store,
     pieces,
     limits,
-    stats = false,
 }: EditorWorkspaceProps) {
     const canvasArea = useRef<HTMLElement>(null);
     const [painter] = useState(() => createPainter(store));
@@ -86,15 +83,12 @@ export function EditorWorkspace({
                                         'border-r-2 border-foreground',
                                 )}
                             >
-                                <ErrorBoundary name="The 3D view">
-                                    <Scene
-                                        store={store}
-                                        stats={stats}
-                                        onStrokeStart={strokeStart}
-                                        onStrokeMove={strokeMove}
-                                        onStrokeEnd={strokeEnd}
-                                    />
-                                </ErrorBoundary>
+                                <Scene
+                                    store={store}
+                                    onStrokeStart={strokeStart}
+                                    onStrokeMove={strokeMove}
+                                    onStrokeEnd={strokeEnd}
+                                />
                             </div>
                         )}
 

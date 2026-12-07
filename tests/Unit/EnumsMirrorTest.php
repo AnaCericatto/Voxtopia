@@ -1,9 +1,12 @@
 <?php
 
+use App\Enums\BuildDataError;
 use App\Enums\BuildVisibility;
 use App\Enums\PieceKind;
 use App\Enums\PieceVisibility;
 
+// The editor uses the same values as the server. This test fails if a case is added,
+// renamed or reordered on one side only.
 it('has the same cases in PHP and in TypeScript', function (string $enum, string $constant) {
     $source = file_get_contents(dirname(__DIR__, 2).'/resources/js/types/enums.ts');
 
@@ -19,4 +22,5 @@ it('has the same cases in PHP and in TypeScript', function (string $enum, string
     'PieceKind' => [PieceKind::class, 'pieceKinds'],
     'PieceVisibility' => [PieceVisibility::class, 'pieceVisibilities'],
     'BuildVisibility' => [BuildVisibility::class, 'buildVisibilities'],
+    'BuildDataError' => [BuildDataError::class, 'buildDataErrors'],
 ]);

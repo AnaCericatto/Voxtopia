@@ -3,9 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, Object3D } from 'three';
 import type { CanvasTexture, InstancedMesh } from 'three';
-
-import type { Cell } from '@/lib/build/picking';
-import type { Block } from '@/lib/build/state';
+import type { Block, Cell } from '@/lib/build/state';
 import type { PieceDescriptor } from '@/types';
 
 const NORMAL_TINT = new Color().setScalar(1);
@@ -21,7 +19,7 @@ type PieceInstancesProps = {
     blocks: Block[];
     texture: CanvasTexture;
     capacity: number;
-    onBlockPointer?: (block: Block, normal: Cell) => void; // now optional
+    onBlockPointer?: (block: Block, normal: Cell) => void;
     dimBefore?: number | null;
 };
 

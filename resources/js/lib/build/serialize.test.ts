@@ -1,23 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { BuildSize, PieceDescriptor } from '@/types';
-
+import type { BlockTuple, BuildSize } from '@/types';
 import vectors from '../../../../tests/fixtures/build-validation.json';
 import { BuildFormatError, deserialize, serialize } from './serialize';
 import { cellKey } from './state';
 import type { EditorBuild } from './state';
+import { must, piece } from './test-helpers';
 
 const limits = { width: 64, height: 32, depth: 64, blocks: 20000, palette: 32 };
-
-function piece(id: string): PieceDescriptor {
-    return {
-        id,
-        name: `Piece ${id.slice(2, 4)}`,
-        kind: 'cube',
-        base_color: '#FFFFFF',
-        is_official: true,
-    };
-}
+const palette = (...ids: string[]) => ids.map((id) => piece(0, { id }));
 
 const A = '01aaaaaaaaaaaaaaaaaaaaaaaa';
 const B = '01bbbbbbbbbbbbbbbbbbbbbbbb';
@@ -42,7 +33,7 @@ const data = {
 };
 
 function load() {
-    return deserialize(data, steps, [piece(A), piece(B)], limits);
+    return deserialize(data, steps, palette(A, B), limits);
 }
 
 describe('deserialize', () => {
@@ -65,12 +56,7 @@ describe('deserialize', () => {
 
     it('rejects an unknown version', () => {
         const error = captureError(() =>
-            deserialize(
-                { ...data, version: 2 },
-                steps,
-                [piece(A), piece(B)],
-                limits,
-            ),
+            deserialize({ ...data, version: 2 }, steps, palette(A, B), limits),
         );
 
         expect(error).toBeInstanceOf(BuildFormatError);
@@ -87,7 +73,7 @@ describe('deserialize', () => {
         };
 
         const error = captureError(() =>
-            deserialize(broken, steps, [piece(A), piece(B)], limits),
+            deserialize(broken, steps, palette(A, B), limits),
         );
 
         expect(error?.violations).toEqual([
@@ -96,16 +82,16 @@ describe('deserialize', () => {
     });
 
     it('rejects a build without steps', () => {
-        expect(() =>
-            deserialize(data, [], [piece(A), piece(B)], limits),
-        ).toThrow(BuildFormatError);
+        expect(() => deserialize(data, [], palette(A, B), limits)).toThrow(
+            BuildFormatError,
+        );
     });
 
     it('rejects pieces that do not match the palette', () => {
-        expect(() =>
-            deserialize(data, steps, [piece(B), piece(A)], limits),
-        ).toThrow(BuildFormatError);
-        expect(() => deserialize(data, steps, [piece(A)], limits)).toThrow(
+        expect(() => deserialize(data, steps, palette(B, A), limits)).toThrow(
+            BuildFormatError,
+        );
+        expect(() => deserialize(data, steps, palette(A), limits)).toThrow(
             BuildFormatError,
         );
     });
@@ -131,13 +117,13 @@ describe('serialize', () => {
         const build = load();
         const saved = serialize(build);
 
-        saved.data.blocks[0][0] = 3;
+        must(saved.data.blocks[0])[0] = 3;
         saved.data.size.w = 9;
-        saved.steps[0].title = 'Changed';
+        must(saved.steps[0]).title = 'Changed';
 
         expect(build.blocks.get(cellKey(build.size, 0, 0, 0))?.x).toBe(0);
         expect(build.size.w).toBe(4);
-        expect(build.steps[0].title).toBe('Walls');
+        expect(build.steps[0]?.title).toBe('Walls');
     });
 
     it('round-trips an empty build', () => {
@@ -148,7 +134,7 @@ describe('serialize', () => {
             blocks: [],
         };
 
-        const build = deserialize(empty, [steps[0]], [], limits);
+        const build = deserialize(empty, steps.slice(0, 1), [], limits);
 
         expect(serialize(build).data).toEqual(empty);
     });
@@ -158,7 +144,7 @@ describe('unused pieces', () => {
     it('are left out of the palette, and the blocks point at the new numbers', () => {
         const build: EditorBuild = {
             size: { w: 4, h: 4, d: 4 },
-            palette: [piece(A), piece(B), piece(C)],
+            palette: palette(A, B, C),
             blocks: new Map([
                 [0, { x: 0, y: 0, z: 0, piece: 2, rotation: 0, step: 0 }],
                 [1, { x: 1, y: 0, z: 0, piece: 2, rotation: 1, step: 0 }],
@@ -175,7 +161,7 @@ describe('unused pieces', () => {
     it('leave an empty palette for a build without blocks', () => {
         const build: EditorBuild = {
             size: { w: 4, h: 4, d: 4 },
-            palette: [piece(A)],
+            palette: palette(A),
             blocks: new Map(),
             steps: [{ title: 'Step 1', note: null }],
         };
@@ -199,7 +185,7 @@ describe('round trip over the shared vectors', () => {
         const source = testCase.data as {
             size: BuildSize;
             palette: string[];
-            blocks: number[][];
+            blocks: BlockTuple[];
         };
         const stepList = Array.from({ length: testCase.steps }, (_, i) => ({
             title: `Step ${i + 1}`,
@@ -212,7 +198,7 @@ describe('round trip over the shared vectors', () => {
         const build: EditorBuild = deserialize(
             source,
             stepList,
-            source.palette.map(piece),
+            palette(...source.palette),
             limits,
         );
         const saved = serialize(build);
@@ -228,7 +214,7 @@ describe('round trip over the shared vectors', () => {
                 block[0],
                 block[1],
                 block[2],
-                used.indexOf(block[3] as number),
+                used.indexOf(block[3]),
                 block[4],
                 block[5],
             ]),

@@ -1,5 +1,8 @@
-import type { Cell, Hover } from './picking';
-import type { EditorStore, Tool } from './store';
+import type { Hover } from './picking';
+import { cellKey } from './state';
+import type { Cell } from './state';
+import type { EditorStore } from './store';
+import type { Tool } from './tool';
 
 /** What a whole stroke did, so the UI can say "placed 12, skipped 2". */
 export type PaintTotals = {
@@ -17,7 +20,7 @@ type Stroke = {
     tool: Tool;
     /** The layer the stroke started on. Place and remove stay on it (see `move`). */
     y: number;
-    visited: Set<string>;
+    visited: Set<number>;
     totals: PaintTotals;
 };
 
@@ -30,7 +33,8 @@ export function createPainter(store: EditorStore) {
     let stroke: Stroke | null = null;
 
     const apply = (current: Stroke, cell: Cell): void => {
-        const key = `${cell.x},${cell.y},${cell.z}`;
+        const state = store.getState();
+        const key = cellKey(state.build.size, cell.x, cell.y, cell.z);
 
         // Each cell is handled once per stroke, so moving back and forth does nothing new.
         if (current.visited.has(key)) {
@@ -39,7 +43,6 @@ export function createPainter(store: EditorStore) {
 
         current.visited.add(key);
 
-        const state = store.getState();
         const { totals } = current;
 
         switch (current.tool) {

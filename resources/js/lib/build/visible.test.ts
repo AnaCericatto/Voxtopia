@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { Block } from './state';
+import { blockEntry } from './test-helpers';
 import { visibleBlocksByPiece } from './visible';
-
-function block(x: number, y: number, piece: number): [number, Block] {
-    return [x + y * 10, { x, y, z: 0, piece, rotation: 0, step: 0 }];
-}
 
 describe('visibleBlocksByPiece', () => {
     const blocks = new Map([
-        block(0, 0, 0),
-        block(1, 0, 1),
-        block(2, 1, 0),
-        block(3, 2, 1),
+        blockEntry(0, 0, 0, { piece: 0 }),
+        blockEntry(1, 0, 0, { piece: 1 }),
+        blockEntry(2, 1, 0, { piece: 0 }),
+        blockEntry(3, 2, 0, { piece: 1 }),
     ]);
 
     it('groups the blocks by palette piece', () => {
@@ -35,10 +31,10 @@ describe('visibleBlocksByPiece', () => {
     });
 
     it('leaves out the blocks of steps after the last shown one', () => {
-        const staged = new Map<number, Block>([
-            [0, { x: 0, y: 0, z: 0, piece: 0, rotation: 0, step: 0 }],
-            [1, { x: 1, y: 0, z: 0, piece: 0, rotation: 0, step: 1 }],
-            [2, { x: 2, y: 0, z: 0, piece: 1, rotation: 0, step: 2 }],
+        const staged = new Map([
+            blockEntry(0, 0, 0, { step: 0 }),
+            blockEntry(1, 0, 0, { step: 1 }),
+            blockEntry(2, 0, 0, { piece: 1, step: 2 }),
         ]);
 
         expect(
@@ -50,10 +46,10 @@ describe('visibleBlocksByPiece', () => {
     });
 
     it('applies the layer and the step limits together', () => {
-        const staged = new Map<number, Block>([
-            [0, { x: 0, y: 0, z: 0, piece: 0, rotation: 0, step: 0 }],
-            [1, { x: 1, y: 1, z: 0, piece: 0, rotation: 0, step: 0 }],
-            [2, { x: 2, y: 0, z: 0, piece: 0, rotation: 0, step: 1 }],
+        const staged = new Map([
+            blockEntry(0, 0, 0),
+            blockEntry(1, 1, 0),
+            blockEntry(2, 0, 0, { step: 1 }),
         ]);
 
         expect(

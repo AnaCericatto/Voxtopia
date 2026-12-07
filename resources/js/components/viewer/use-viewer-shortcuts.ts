@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-
-import { isTypingTarget } from '@/components/editor/use-editor-shortcuts';
+import { isTypingTarget } from '@/lib/dom';
 import { viewerKey } from '@/lib/build/viewer';
 
 /** Left and right arrows go to the previous and the next step. */

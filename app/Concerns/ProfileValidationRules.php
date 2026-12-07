@@ -46,7 +46,7 @@ trait ProfileValidationRules
      */
     protected function bioRules(): array
     {
-        return ['nullable', 'string', 'max:280'];
+        return ['nullable', 'string', 'max:'.User::BIO_MAX_LENGTH];
     }
 
     /**

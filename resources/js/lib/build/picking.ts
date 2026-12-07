@@ -1,10 +1,7 @@
 import type { BuildSize } from '@/types';
-
 import { insideGrid } from './state';
-import type { Tool } from './store';
-
-/** A cell of the grid. Also used for a point or a direction, which have the same shape. */
-export type Cell = { x: number; y: number; z: number };
+import type { Cell } from './state';
+import type { Tool } from './tool';
 
 /** What the mouse is pointing at in the 3D view. */
 export type Hit =
@@ -100,36 +97,4 @@ export function sameHover(a: Hover | null, b: Hover | null): boolean {
         a.cell.y === b.cell.y &&
         a.cell.z === b.cell.z
     );
-}
-
-/**
- * The size of the brush box in cells, from its bottom corner `cell` towards +x, +y and
- * +z, cut where it would leave the grid.
- */
-export function brushExtent(
-    cell: Cell,
-    width: number,
-    height: number,
-    size: BuildSize,
-): { w: number; h: number; d: number } {
-    return {
-        w: Math.max(0, Math.min(width, size.w - cell.x)),
-        h: Math.max(0, Math.min(height, size.h - cell.y)),
-        d: Math.max(0, Math.min(width, size.d - cell.z)),
-    };
-}
-
-/** The floor grid as line segment endpoints (x1, y, z1, x2, y, z2 for each line). */
-export function gridLines(width: number, depth: number): number[] {
-    const points: number[] = [];
-
-    for (let x = 0; x <= width; x++) {
-        points.push(x, 0, 0, x, 0, depth);
-    }
-
-    for (let z = 0; z <= depth; z++) {
-        points.push(0, 0, z, width, 0, z);
-    }
-
-    return points;
 }

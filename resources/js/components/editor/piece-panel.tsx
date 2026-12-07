@@ -1,5 +1,6 @@
 import { useStore } from 'zustand';
 import { useMemo } from 'react';
+import { PanelHeading } from '@/components/panel-heading';
 import { usedPieceCount } from '@/lib/build/palette';
 import type { EditorStore } from '@/lib/build/store';
 import type { PieceDescriptor } from '@/types';
@@ -42,9 +43,7 @@ export function PiecePanel({
     return (
         <aside className="flex w-64 shrink-0 flex-col gap-3 border-l-2 border-foreground bg-card p-3">
             <section>
-                <h2 className="text-xs font-bold tracking-wide uppercase">
-                    Pieces
-                </h2>
+                <PanelHeading>Pieces</PanelHeading>
                 <p className="text-xs text-muted-foreground">
                     {inUse} / {maxPieces} in this build
                 </p>

@@ -8,10 +8,7 @@ use Laravel\Fortify\Features;
 test('security page is displayed', function () {
     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 
-    Features::twoFactorAuthentication([
-        'confirm' => true,
-        'confirmPassword' => true,
-    ]);
+    useTwoFactorWithConfirmation();
 
     $user = User::factory()->create();
 
@@ -30,10 +27,7 @@ test('security page requires password confirmation when enabled', function () {
 
     $user = User::factory()->create();
 
-    Features::twoFactorAuthentication([
-        'confirm' => true,
-        'confirmPassword' => true,
-    ]);
+    useTwoFactorWithConfirmation();
 
     $response = $this->actingAs($user)
         ->get(route('security.edit'));

@@ -14,11 +14,39 @@ export function countByStep(
 
     for (const block of blocks.values()) {
         if (block.step >= 0 && block.step < stepCount) {
-            counts[block.step]++;
+            counts[block.step] = (counts[block.step] ?? 0) + 1;
         }
     }
 
     return counts;
+}
+
+/**
+ * Where a step number goes when step `removed` is deleted: its own blocks go to the
+ * previous step, and the later steps move down by one.
+ */
+export function stepAfterRemoving(step: number, removed: number): number {
+    if (step === removed) {
+        return removed - 1;
+    }
+
+    return step > removed ? step - 1 : step;
+}
+
+/** The blocks after deleting a step. Blocks that keep their step are not copied. */
+export function removeStep(
+    blocks: Map<number, Block>,
+    removed: number,
+): Map<number, Block> {
+    const next = new Map<number, Block>();
+
+    for (const [key, block] of blocks) {
+        const step = stepAfterRemoving(block.step, removed);
+
+        next.set(key, step === block.step ? block : { ...block, step });
+    }
+
+    return next;
 }
 
 /**

@@ -1,5 +1,10 @@
-import type { BuildDataError, BuildLimits, BuildSize } from '@/types';
-import { cellKey } from './state';
+import type {
+    BlockTuple,
+    BuildDataError,
+    BuildLimits,
+    BuildSize,
+} from '@/types';
+import { cellKey, insideGrid } from './state';
 
 /** One problem found in the build data; `index` is the block it belongs to. */
 export type BuildDataViolation = {
@@ -15,7 +20,7 @@ export type ValidationLimits = Pick<
 
 /** Same as `data_version` and `max_errors` in config/builds.php. */
 export const BUILD_DATA_VERSION = 1;
-export const MAX_ERRORS = 10;
+const MAX_ERRORS = 10;
 
 /** Piece ids are lowercase ULIDs (what the server generates). */
 const PIECE_ID = /^[0-9a-z]{26}$/;
@@ -62,17 +67,25 @@ export function validateBuildData(
         return [{ code: 'too_many_blocks' }];
     }
 
-    return validateBlocks(blocks, size, palette.length, stepCount, maxErrors);
+    return validateBlocks(
+        blocks,
+        { size, paletteCount: palette.length, stepCount },
+        maxErrors,
+    );
 }
+
+/** What every block is checked against. */
+type BlockRules = {
+    size: BuildSize;
+    paletteCount: number;
+    stepCount: number;
+};
 
 function validateBlocks(
     blocks: unknown[],
-    size: BuildSize,
-    paletteCount: number,
-    stepCount: number,
+    rules: BlockRules,
     maxErrors: number,
 ): BuildDataViolation[] {
-    const { w, h, d } = size;
     const violations: BuildDataViolation[] = [];
     const occupied = new Set<number>();
 
@@ -82,28 +95,16 @@ function validateBlocks(
         if (!isSixIntegers(block)) {
             violations.push({ code: 'block_malformed', index });
         } else {
-            const [x, y, z, paletteIndex, rotation, step] = block;
-
-            const inside =
-                x >= 0 && x < w && y >= 0 && y < h && z >= 0 && z < d;
-
-            if (!inside) {
-                violations.push({ code: 'block_out_of_bounds', index });
-            }
-            if (paletteIndex < 0 || paletteIndex >= paletteCount) {
-                violations.push({ code: 'palette_index_out_of_range', index });
-            }
-            if (rotation < 0 || rotation > 3) {
-                violations.push({ code: 'rotation_invalid', index });
-            }
-            if (step < 0 || step >= stepCount) {
-                violations.push({ code: 'step_out_of_range', index });
+            for (const code of brokenRules(block, rules)) {
+                violations.push({ code, index });
             }
 
             // Every block is one whole cell for now (cubes). When shapes arrive,
             // the footprint of each piece replaces this single cell.
-            if (inside) {
-                const cell = cellKey(size, x, y, z);
+            const [x, y, z] = block;
+
+            if (insideGrid(rules.size, x, y, z)) {
+                const cell = cellKey(rules.size, x, y, z);
 
                 if (occupied.has(cell)) {
                     violations.push({ code: 'block_overlap', index });
@@ -118,6 +119,32 @@ function validateBlocks(
     }
 
     return violations.slice(0, maxErrors);
+}
+
+/**
+ * The rules one well-formed block breaks, in a fixed order. Overlap is not here: it
+ * needs to know the other blocks.
+ */
+function brokenRules(
+    [x, y, z, paletteIndex, rotation, step]: BlockTuple,
+    { size, paletteCount, stepCount }: BlockRules,
+): BuildDataError[] {
+    const broken: BuildDataError[] = [];
+
+    if (!insideGrid(size, x, y, z)) {
+        broken.push('block_out_of_bounds');
+    }
+    if (paletteIndex < 0 || paletteIndex >= paletteCount) {
+        broken.push('palette_index_out_of_range');
+    }
+    if (rotation < 0 || rotation > 3) {
+        broken.push('rotation_invalid');
+    }
+    if (step < 0 || step >= stepCount) {
+        broken.push('step_out_of_range');
+    }
+
+    return broken;
 }
 
 function readSize(size: unknown, limits: ValidationLimits): BuildSize | null {
@@ -166,9 +193,7 @@ function isValidPalette(value: unknown, max: number): value is string[] {
     return new Set(value).size === value.length;
 }
 
-function isSixIntegers(
-    block: unknown,
-): block is [number, number, number, number, number, number] {
+function isSixIntegers(block: unknown): block is BlockTuple {
     return (
         Array.isArray(block) &&
         block.length === 6 &&

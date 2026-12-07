@@ -6,15 +6,9 @@ import {
     DoubleSide,
     Float32BufferAttribute,
 } from 'three';
-
-import { gridLines } from '@/lib/build/picking';
+import { gridLines } from '@/lib/build/grid';
 import type { BuildSize } from '@/types';
-
-// The 3D view keeps its own neutral colors: it must not depend on the site's design,
-// because the builds are for games with other palettes.
-const GROUND_COLOR = '#7bc47f';
-const LAYER_COLOR = '#6c8ead';
-const LINE_COLOR = '#6b7280';
+import { GROUND_COLOR, LAYER_COLOR, LINE_COLOR } from './scene-colors';
 
 type FloorProps = {
     size: BuildSize;
@@ -27,7 +21,7 @@ type FloorProps = {
 };
 
 /**
- * The ground, the grid, the layer plane (Q1 C: it is always drawn) and the outline of
+ * The ground, the grid, the layer plane (it is always drawn) and the outline of
  * the build area. The layer plane is also what the mouse hits when it points at an empty
  * cell. On layer 0 it is the ground itself.
  */
@@ -108,15 +102,6 @@ export function Floor({
             </mesh>
 
             {/* A big invisible floor, so moving off the build area clears the cursor. */}
-            <mesh
-                rotation={[-Math.PI / 2, 0, 0]}
-                position={[size.w / 2, -0.01, size.d / 2]}
-                onPointerMove={onBackdropPointer}
-            >
-                <planeGeometry args={[reach, reach]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-            </mesh>
-
             {onBackdropPointer !== undefined && (
                 <mesh
                     rotation={[-Math.PI / 2, 0, 0]}

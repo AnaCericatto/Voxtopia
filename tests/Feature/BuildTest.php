@@ -9,18 +9,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-function rawBuildRow(array $overrides = []): array
-{
-    return array_merge([
-        'id' => (string) Str::ulid(),
-        'user_id' => User::factory()->create()->id,
-        'title' => 'Hut',
-        'data' => '{}',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ], $overrides);
-}
-
 it('uses a ULID and keeps data as an array', function () {
     $build = Build::factory()->create(['data' => ['version' => 1, 'blocks' => []]]);
 
@@ -57,13 +45,12 @@ it('counts the pieces it uses', function () {
     expect($build->pieces()->first()->pivot->count)->toBe(12);
 });
 
-it('scopes builds to their owner', function () {
+it('lists only the builds of its owner', function () {
     $owner = User::factory()->create();
     Build::factory()->for($owner, 'owner')->count(2)->create();
     Build::factory()->create();
 
-    expect(Build::ownedBy($owner)->count())->toBe(2)
-        ->and($owner->builds()->count())->toBe(2);
+    expect($owner->builds()->count())->toBe(2);
 });
 
 it('soft deletes and keeps steps and pieces', function () {

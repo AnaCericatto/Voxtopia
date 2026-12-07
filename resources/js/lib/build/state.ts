@@ -1,5 +1,8 @@
 import type { BuildSize, BuildStep, PieceDescriptor, Rotation } from '@/types';
 
+/** A cell of the grid. Also used for a point or a direction, which have the same shape. */
+export type Cell = { x: number; y: number; z: number };
+
 /** One block of the build, as the editor holds it. */
 export type Block = {
     x: number;
@@ -44,4 +47,9 @@ export function insideGrid(
     z: number,
 ): boolean {
     return x >= 0 && x < size.w && y >= 0 && y < size.h && z >= 0 && z < size.d;
+}
+
+/** The next quarter turn: 0, 1, 2, 3 and then 0 again. */
+export function nextRotation(rotation: Rotation): Rotation {
+    return ((rotation + 1) % 4) as Rotation;
 }

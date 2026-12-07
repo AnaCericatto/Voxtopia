@@ -1,6 +1,5 @@
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
-
 import type {
     BuildLimits,
     BuildStep,
@@ -9,6 +8,21 @@ import type {
     SaveBuildPayload,
 } from '@/types';
 
+import type { BrushSize } from './brush';
+import {
+    planAssign,
+    planPlace,
+    planRemove,
+    planReplace,
+    planRotate,
+    shownBlockAt,
+} from './edits';
+import type {
+    AssignResult,
+    PlaceResult,
+    RemoveResult,
+    ReplaceResult,
+} from './edits';
 import {
     applyCommand,
     emptyHistory,
@@ -18,57 +32,26 @@ import {
     popUndo,
     record,
 } from './history';
+import { clamp } from './math';
 import type { CellChange, History } from './history';
-import { serialize } from './serialize';
-import { cellKey, insideGrid } from './state';
-import type { Block, EditorBuild } from './state';
-import type { ValidationLimits } from './validate';
-import { isStepShown, lastShownStep } from './steps';
 import { canUsePiece, usedPieceCount } from './palette';
-
-export type Tool =
-    | 'place'
-    | 'remove'
-    | 'replace'
-    | 'rotate'
-    | 'pick'
-    | 'assign';
-
-export function usesBrush(tool: Tool): boolean {
-    return (
-        tool === 'place' ||
-        tool === 'remove' ||
-        tool === 'replace' ||
-        tool === 'assign'
-    );
-}
+import { serialize } from './serialize';
+import { nextRotation } from './state';
+import type { Block, EditorBuild } from './state';
+import {
+    isStepShown,
+    lastShownStep,
+    removeStep,
+    stepAfterRemoving,
+} from './steps';
+import type { Tool } from './tool';
+import type { ValidationLimits } from './validate';
 
 /** The limits the editor enforces while you build (config/builds.php). */
 export type EditorLimits = ValidationLimits & Pick<BuildLimits, 'steps'>;
 
-/** What a place action did, so the UI can say "3 cells were skipped". */
-export type PlaceResult = {
-    placed: number;
-    skippedOccupied: number;
-    skippedOutside: number;
-    skippedLimit: number;
-};
-
-export type RemoveResult = {
-    removed: number;
-};
-
-export type ReplaceResult = {
-    replaced: number;
-    unchanged: number;
-};
-
-export type AssignResult = {
-    assigned: number;
-    unchanged: number;
-};
-
-export type EditorState = {
+/** What the editor knows right now. */
+export type EditorData = {
     title: string;
     build: EditorBuild;
     currentStep: number;
@@ -85,7 +68,10 @@ export type EditorState = {
 
     hideAboveLayer: boolean;
     hideLaterSteps: boolean;
+};
 
+/** Everything the editor can do. Each action keeps the build valid. */
+export type EditorActions = {
     // Blocks. Each takes the cell that was clicked; the UI decides which cell that is.
     place: (x: number, y: number, z: number) => PlaceResult;
     remove: (x: number, y: number, z: number) => RemoveResult;
@@ -123,6 +109,8 @@ export type EditorState = {
     toPayload: () => SaveBuildPayload;
 };
 
+export type EditorState = EditorData & EditorActions;
+
 export type EditorStore = StoreApi<EditorState>;
 
 export type EditorStoreOptions = {
@@ -133,8 +121,9 @@ export type EditorStoreOptions = {
 };
 
 /**
- * One editor store per open build. It holds the state and every rule for changing it:
- * the actions never leave the build in a state the server would reject.
+ * One editor store per open build. It holds the state and applies every change to it:
+ * the actions never leave the build in a state the server would reject. The rules of the
+ * editing tools are in `edits.ts`, the ones for steps in `steps.ts`.
  */
 export function createEditorStore(options: EditorStoreOptions): EditorStore {
     const { limits, historyLimit = HISTORY_LIMIT } = options;
@@ -148,7 +137,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             canRedo: history.redo.length > 0,
         });
 
-        /** Applies changes to the blocks and records them for undo (or adds them to the stroke). */
+        /** Applies changes and records them for undo, or adds them to the stroke. */
         const commit = (changes: CellChange[]): void => {
             if (changes.length === 0) {
                 return;
@@ -187,8 +176,39 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             }
         };
 
-        const clamp = (value: number, min: number, max: number): number =>
-            Math.min(Math.max(Math.trunc(value), min), max);
+        /** Goes one command back (undo) or forward (redo) in the history. */
+        const travel = (direction: 'undo' | 'redo'): boolean => {
+            endStroke();
+
+            const popped =
+                direction === 'undo'
+                    ? popUndo(get().history)
+                    : popRedo(get().history);
+
+            if (popped === null) {
+                return false;
+            }
+
+            const { build } = get();
+
+            set({
+                build: {
+                    ...build,
+                    blocks: applyCommand(
+                        build.blocks,
+                        popped.command,
+                        direction,
+                    ),
+                },
+                dirty: true,
+                ...withHistory(popped.history),
+            });
+
+            return true;
+        };
+
+        const clampWhole = (value: number, min: number, max: number): number =>
+            clamp(Math.trunc(value), min, max);
 
         const isShown = (block: Block): boolean => {
             const { hideLaterSteps, currentStep } = get();
@@ -199,32 +219,20 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             );
         };
 
-        const brushBlocks = (
-            x: number,
-            y: number,
-            z: number,
-        ): { key: number; block: Block }[] => {
-            const { build, brushHeight, brushWidth } = get();
-            const found: { key: number; block: Block }[] = [];
+        const brushSize = (): BrushSize => {
+            const { brushWidth, brushHeight } = get();
 
-            for (let dy = 0; dy < brushHeight; dy++) {
-                for (let dx = 0; dx < brushWidth; dx++) {
-                    for (let dz = 0; dz < brushWidth; dz++) {
-                        if (!insideGrid(build.size, x + dx, y + dy, z + dz)) {
-                            continue;
-                        }
+            return { width: brushWidth, height: brushHeight };
+        };
 
-                        const key = cellKey(build.size, x + dx, y + dy, z + dz);
-                        const block = build.blocks.get(key);
+        /** The selected piece, when blocks of it may be placed now (see `canUsePiece`). */
+        const usablePiece = (): number | null => {
+            const { build, selectedPiece } = get();
 
-                        if (block !== undefined && isShown(block)) {
-                            found.push({ key, block });
-                        }
-                    }
-                }
-            }
-
-            return found;
+            return selectedPiece !== null &&
+                canUsePiece(build.blocks, selectedPiece, limits.palette)
+                ? selectedPiece
+                : null;
         };
 
         return {
@@ -243,196 +251,84 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             ...withHistory(emptyHistory),
 
             place: (x, y, z) => {
-                const {
+                const { build, rotation, currentStep } = get();
+                const piece = usablePiece();
+                const { changes, result } = planPlace(
                     build,
-                    selectedPiece,
-                    rotation,
-                    currentStep,
-                    brushHeight,
-                    brushWidth,
-                } = get();
-                const result: PlaceResult = {
-                    placed: 0,
-                    skippedOccupied: 0,
-                    skippedOutside: 0,
-                    skippedLimit: 0,
-                };
+                    { x, y, z },
+                    brushSize(),
+                    piece === null
+                        ? null
+                        : { piece, rotation, step: currentStep },
+                    limits.blocks,
+                );
 
-                if (
-                    selectedPiece === null ||
-                    !canUsePiece(build.blocks, selectedPiece, limits.palette)
-                ) {
-                    return result;
-                }
-
-                const changes: CellChange[] = [];
-                let count = build.blocks.size;
-
-                // The clicked cell is the bottom corner of the brush: the brush fills the
-                // cells from there upwards (height) and towards +x and +z (width).
-                for (let dy = 0; dy < brushHeight; dy++) {
-                    for (let dx = 0; dx < brushWidth; dx++) {
-                        for (let dz = 0; dz < brushWidth; dz++) {
-                            const cx = x + dx;
-                            const cy = y + dy;
-                            const cz = z + dz;
-
-                            if (!insideGrid(build.size, cx, cy, cz)) {
-                                result.skippedOutside++;
-                                continue;
-                            }
-
-                            const key = cellKey(build.size, cx, cy, cz);
-
-                            if (build.blocks.has(key)) {
-                                result.skippedOccupied++;
-                                continue;
-                            }
-
-                            if (count >= limits.blocks) {
-                                result.skippedLimit++;
-                                continue;
-                            }
-
-                            changes.push({
-                                key,
-                                before: undefined,
-                                after: {
-                                    x: cx,
-                                    y: cy,
-                                    z: cz,
-                                    piece: selectedPiece,
-                                    rotation,
-                                    step: currentStep,
-                                },
-                            });
-                            count++;
-                        }
-                    }
-                }
-
-                result.placed = changes.length;
                 commit(changes);
 
                 return result;
             },
 
             remove: (x, y, z) => {
-                const changes: CellChange[] = brushBlocks(x, y, z).map(
-                    ({ key, block }) => ({
-                        key,
-                        before: block,
-                        after: undefined,
-                    }),
+                const { changes, result } = planRemove(
+                    get().build,
+                    { x, y, z },
+                    brushSize(),
+                    isShown,
                 );
 
                 commit(changes);
 
-                return { removed: changes.length };
+                return result;
             },
 
             replace: (x, y, z) => {
-                const { build, selectedPiece } = get();
-                const result: ReplaceResult = { replaced: 0, unchanged: 0 };
+                const { changes, result } = planReplace(
+                    get().build,
+                    { x, y, z },
+                    brushSize(),
+                    isShown,
+                    usablePiece(),
+                );
 
-                if (
-                    selectedPiece === null ||
-                    !canUsePiece(build.blocks, selectedPiece, limits.palette)
-                ) {
-                    return result;
-                }
-
-                const changes: CellChange[] = [];
-
-                // The same box as place and remove. Only cells that already have a block
-                // change: an empty cell stays empty.
-                for (const { key, block } of brushBlocks(x, y, z)) {
-                    if (block.piece === selectedPiece) {
-                        result.unchanged++;
-                        continue;
-                    }
-
-                    // Only the piece changes: the block keeps its place, its rotation
-                    // and the step it belongs to.
-                    changes.push({
-                        key,
-                        before: block,
-                        after: { ...block, piece: selectedPiece },
-                    });
-                }
-
-                result.replaced = changes.length;
                 commit(changes);
 
                 return result;
             },
 
             assignAt: (x, y, z) => {
-                const { currentStep } = get();
-                const result: AssignResult = { assigned: 0, unchanged: 0 };
-                const changes: CellChange[] = [];
+                const { build, currentStep } = get();
+                const { changes, result } = planAssign(
+                    build,
+                    { x, y, z },
+                    brushSize(),
+                    isShown,
+                    currentStep,
+                );
 
-                for (const { key, block } of brushBlocks(x, y, z)) {
-                    if (block.step === currentStep) {
-                        result.unchanged++;
-                        continue;
-                    }
-
-                    // Only the step changes. Like any other change, one undo brings it back.
-                    changes.push({
-                        key,
-                        before: block,
-                        after: { ...block, step: currentStep },
-                    });
-                }
-
-                result.assigned = changes.length;
                 commit(changes);
 
                 return result;
             },
 
             rotateAt: (x, y, z) => {
-                const { build } = get();
+                const changes = planRotate(get().build, { x, y, z }, isShown);
 
-                if (!insideGrid(build.size, x, y, z)) {
-                    return false;
-                }
+                commit(changes);
 
-                const key = cellKey(build.size, x, y, z);
-                const block = build.blocks.get(key);
-
-                if (block === undefined || !isShown(block)) {
-                    return false;
-                }
-
-                const after: Block = {
-                    ...block,
-                    rotation: ((block.rotation + 1) % 4) as Rotation,
-                };
-
-                commit([{ key, before: block, after }]);
-
-                return true;
+                return changes.length > 0;
             },
 
             pick: (x, y, z) => {
-                const { build } = get();
+                const hit = shownBlockAt(get().build, { x, y, z }, isShown);
 
-                if (!insideGrid(build.size, x, y, z)) {
-                    return false;
-                }
-
-                const block = build.blocks.get(cellKey(build.size, x, y, z));
-
-                if (block === undefined || !isShown(block)) {
+                if (hit === undefined) {
                     return false;
                 }
 
                 // Picking is a way to choose a piece, so go back to placing with it.
                 set({
-                    selectedPiece: block.piece,
-                    rotation: block.rotation,
+                    selectedPiece: hit.block.piece,
+                    rotation: hit.block.rotation,
                     tool: 'place',
                 });
 
@@ -472,24 +368,24 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             setTool: (tool) => set({ tool }),
 
             setLayer: (layer) =>
-                set({ layer: clamp(layer, 0, get().build.size.h - 1) }),
+                set({ layer: clampWhole(layer, 0, get().build.size.h - 1) }),
 
             setBrushHeight: (height) =>
-                set({ brushHeight: clamp(height, 1, get().build.size.h) }),
+                set({ brushHeight: clampWhole(height, 1, get().build.size.h) }),
 
             setBrushWidth: (width) => {
                 const { w, d } = get().build.size;
 
-                set({ brushWidth: clamp(width, 1, Math.min(w, d)) });
+                set({ brushWidth: clampWhole(width, 1, Math.min(w, d)) });
             },
+
             setHideAboveLayer: (hide) => set({ hideAboveLayer: hide }),
 
             setHideLaterSteps: (hide) => set({ hideLaterSteps: hide }),
 
             setRotation: (rotation) => set({ rotation }),
 
-            turnRotation: () =>
-                set({ rotation: ((get().rotation + 1) % 4) as Rotation }),
+            turnRotation: () => set({ rotation: nextRotation(get().rotation) }),
 
             addStep: (title) => {
                 const { build } = get();
@@ -541,47 +437,21 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             deleteStep: (index) => {
                 const { build, currentStep } = get();
 
-                // The first step stays (D10), and so does a build's only step.
+                // The first step stays, and so does a build's only step.
                 if (index <= 0 || index >= build.steps.length) {
                     return false;
                 }
 
-                // Its blocks go to the previous step; the later steps move down by one.
-                const blocks = new Map<number, Block>();
-
-                for (const [key, block] of build.blocks) {
-                    let step = block.step;
-
-                    if (step === index) {
-                        step = index - 1;
-                    } else if (step > index) {
-                        step = step - 1;
-                    }
-
-                    blocks.set(
-                        key,
-                        step === block.step ? block : { ...block, step },
-                    );
-                }
-
-                let nextStep = currentStep;
-
-                if (currentStep === index) {
-                    nextStep = index - 1;
-                } else if (currentStep > index) {
-                    nextStep = currentStep - 1;
-                }
-
-                // Older commands remember the old step numbers, so the history is cleared.
+                // Old commands remember the old step numbers, so the history is cleared.
                 stroke = null;
 
                 set({
                     build: {
                         ...build,
                         steps: build.steps.filter((_, i) => i !== index),
-                        blocks,
+                        blocks: removeStep(build.blocks, index),
                     },
-                    currentStep: nextStep,
+                    currentStep: stepAfterRemoving(currentStep, index),
                     dirty: true,
                     ...withHistory(emptyHistory),
                 });
@@ -595,59 +465,9 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
 
             endStroke,
 
-            undo: () => {
-                endStroke();
+            undo: () => travel('undo'),
 
-                const popped = popUndo(get().history);
-
-                if (popped === null) {
-                    return false;
-                }
-
-                const { build } = get();
-
-                set({
-                    build: {
-                        ...build,
-                        blocks: applyCommand(
-                            build.blocks,
-                            popped.command,
-                            'undo',
-                        ),
-                    },
-                    dirty: true,
-                    ...withHistory(popped.history),
-                });
-
-                return true;
-            },
-
-            redo: () => {
-                endStroke();
-
-                const popped = popRedo(get().history);
-
-                if (popped === null) {
-                    return false;
-                }
-
-                const { build } = get();
-
-                set({
-                    build: {
-                        ...build,
-                        blocks: applyCommand(
-                            build.blocks,
-                            popped.command,
-                            'redo',
-                        ),
-                    },
-                    dirty: true,
-                    ...withHistory(popped.history),
-                });
-
-                return true;
-            },
+            redo: () => travel('redo'),
 
             setTitle: (title) => set({ title, dirty: true }),
 

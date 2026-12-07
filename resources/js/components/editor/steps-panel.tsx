@@ -2,6 +2,8 @@ import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useStore } from 'zustand';
 import { keepSelectedInView } from '@/lib/scroll';
+import { PanelHeading } from '@/components/panel-heading';
+import { StepButton } from '@/components/step-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -50,9 +52,7 @@ export function StepsPanel({ store, limits }: StepsPanelProps) {
     return (
         <section>
             <div className="mb-2 flex items-baseline justify-between">
-                <h2 className="text-xs font-bold tracking-wide uppercase">
-                    Steps
-                </h2>
+                <PanelHeading>Steps</PanelHeading>
                 <span className="text-xs text-muted-foreground">
                     {steps.length} / {limits.steps}
                 </span>
@@ -64,25 +64,15 @@ export function StepsPanel({ store, limits }: StepsPanelProps) {
             >
                 {steps.map((item, index) => (
                     <li key={index}>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-pressed={index === current}
-                            className="w-full justify-start aria-pressed:border-foreground"
+                        <StepButton
+                            active={index === current}
                             onClick={() =>
                                 store.getState().setCurrentStep(index)
                             }
-                        >
-                            <span className="w-6 shrink-0 text-left font-bold">
-                                {index + 1}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate text-left">
-                                {item.title}
-                            </span>
-                            <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                                {counts[index]}
-                            </span>
-                        </Button>
+                            label={String(index + 1)}
+                            title={item.title}
+                            count={counts[index]}
+                        />
                     </li>
                 ))}
             </ol>

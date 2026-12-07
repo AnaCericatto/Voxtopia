@@ -11,7 +11,7 @@ import {
     planHover,
     zoomAt,
 } from './plan';
-import { makeStore } from './store.helpers';
+import { makeStore, must } from './test-helpers';
 
 const size = { w: 10, h: 4, d: 6 };
 
@@ -185,13 +185,16 @@ describe('painting from the plan', () => {
         store.getState().setLayer(2);
 
         for (const x of [0, 1, 2]) {
-            const hover = planHover(
-                { x, z: 1 },
-                'place',
-                build.size,
-                2,
-                store.getState().build.blocks,
-            )!;
+            const hover = must(
+                planHover(
+                    { x, z: 1 },
+                    'place',
+                    build.size,
+                    2,
+                    store.getState().build.blocks,
+                ),
+                'hover',
+            );
 
             if (x === 0) {
                 painter.start(hover);

@@ -1,13 +1,12 @@
 import { OrbitControls } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
 import { useMemo } from 'react';
 import { MOUSE } from 'three';
-
 import { BlockLayers } from '@/components/editor/block-layers';
 import { makeEdgeTexture } from '@/components/editor/edge-texture';
 import { Floor } from '@/components/editor/floor';
+import { SceneCanvas, SceneLights } from '@/components/editor/scene-setup';
+import { frameBlocks } from '@/lib/build/camera';
 import type { Block } from '@/lib/build/state';
-import { frameBlocks } from '@/lib/build/viewer';
 import { visibleBlocksByPiece } from '@/lib/build/visible';
 import type { BuildSize, PieceDescriptor } from '@/types';
 
@@ -49,25 +48,8 @@ export function ViewerScene({
     );
 
     return (
-        <Canvas
-            className={className}
-            frameloop="demand"
-            dpr={[1, 2]}
-            camera={{
-                position: frame.position,
-                fov: 45,
-                near: 0.1,
-                far: 1000,
-            }}
-        >
-            <ambientLight intensity={1.1} />
-            <directionalLight
-                position={[size.w, size.h * 3, size.d * 0.5]}
-                intensity={1.6}
-            />
-
-            <color attach="background" args={['#eceff1']} />
-
+        <SceneCanvas className={className} cameraPosition={frame.position}>
+            <SceneLights size={size} />
             <BlockLayers
                 palette={palette}
                 groups={groups}
@@ -87,6 +69,6 @@ export function ViewerScene({
                 maxDistance={frame.maxDistance}
                 maxPolarAngle={Math.PI / 2 - 0.02}
             />
-        </Canvas>
+        </SceneCanvas>
     );
 }

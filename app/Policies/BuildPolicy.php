@@ -33,7 +33,7 @@ class BuildPolicy
         return $this->ownerOnly($user, $build);
     }
 
-    // Private builds answers 404
+    // Someone else's build answers 404, so nobody learns that it exists.
     private function ownerOnly(?User $user, Build $build): Response
     {
         return $user !== null && $build->user_id === $user->id

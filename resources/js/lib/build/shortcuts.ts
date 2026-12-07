@@ -1,23 +1,40 @@
+import { hasCommandKey } from './keys';
+import type { KeyInput } from './keys';
 import type { EditorStore } from './store';
+import type { Tool } from './tool';
 
-export type ShortcutAction =
-    | { type: 'tool'; tool: 'place' | 'remove' | 'replace' | 'assign' | 'pick' }
+/** The tools that have a key. Rotation has none yet: cubes look the same turned. */
+type KeyTool = Exclude<Tool, 'rotate'>;
+
+type ShortcutAction =
+    | { type: 'tool'; tool: KeyTool }
     | { type: 'layer'; delta: 1 | -1 }
     | { type: 'undo' }
     | { type: 'redo' };
 
-export type KeyInput = {
-    key: string;
-    ctrlKey: boolean;
-    metaKey: boolean;
-    shiftKey: boolean;
-    altKey: boolean;
-};
+const TOOL_KEYS = new Map<string, KeyTool>([
+    ['b', 'place'],
+    ['e', 'remove'],
+    ['r', 'replace'],
+    ['a', 'assign'],
+    ['i', 'pick'],
+]);
+
+const LAYER_KEYS = new Map<string, 1 | -1>([
+    ['[', -1],
+    ['pagedown', -1],
+    [']', 1],
+    ['pageup', 1],
+]);
 
 /**
  * B place, E remove, R replace, A assign step, I pick, [ and ] (or Page Down and
  * Page Up) change the layer, Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo.
  * Rotation has no shortcut yet: cubes look the same turned, so it is hidden.
+ */
+/**
+ * B place, E remove, R replace, A assign step, I pick, [ and ] (or Page Down and
+ * Page Up) change the layer, Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo.
  */
 export function shortcutFor(input: KeyInput): ShortcutAction | null {
     if (input.altKey) {
@@ -26,7 +43,7 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
 
     const key = input.key.toLowerCase();
 
-    if (input.ctrlKey || input.metaKey) {
+    if (hasCommandKey(input)) {
         if (key === 'z') {
             return input.shiftKey ? { type: 'redo' } : { type: 'undo' };
         }
@@ -43,31 +60,20 @@ export function shortcutFor(input: KeyInput): ShortcutAction | null {
         return null;
     }
 
-    switch (key) {
-        case 'b':
-            return { type: 'tool', tool: 'place' };
-        case 'e':
-            return { type: 'tool', tool: 'remove' };
-        case 'r':
-            return { type: 'tool', tool: 'replace' };
-        case 'i':
-            return { type: 'tool', tool: 'pick' };
-        case 'a':
-            return { type: 'tool', tool: 'assign' };
-        case '[':
-        case 'pagedown':
-            return { type: 'layer', delta: -1 };
-        case ']':
-        case 'pageup':
-            return { type: 'layer', delta: 1 };
-        default:
-            return null;
+    const tool = TOOL_KEYS.get(key);
+
+    if (tool !== undefined) {
+        return { type: 'tool', tool };
     }
+
+    const delta = LAYER_KEYS.get(key);
+
+    return delta === undefined ? null : { type: 'layer', delta };
 }
 
 export function isSaveShortcut(input: KeyInput): boolean {
     return (
-        (input.ctrlKey || input.metaKey) &&
+        hasCommandKey(input) &&
         !input.shiftKey &&
         !input.altKey &&
         input.key.toLowerCase() === 's'

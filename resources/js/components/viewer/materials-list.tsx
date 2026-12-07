@@ -1,4 +1,5 @@
-import type { Need } from '@/lib/build/viewer';
+import { PanelHeading } from '@/components/panel-heading';
+import type { Need } from '@/lib/build/materials';
 
 type MaterialsListProps = {
     title: string;
@@ -12,9 +13,7 @@ export function MaterialsList({ title, items }: MaterialsListProps) {
     return (
         <section>
             <div className="mb-2 flex items-baseline justify-between">
-                <h3 className="text-xs font-bold tracking-wide uppercase">
-                    {title}
-                </h3>
+                <PanelHeading as="h3">{title}</PanelHeading>
                 <span className="text-xs text-muted-foreground">
                     {total.toLocaleString('en-US')}{' '}
                     {total === 1 ? 'block' : 'blocks'}

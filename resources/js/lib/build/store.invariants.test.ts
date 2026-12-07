@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { Rotation } from '@/types';
+import type { BlockTuple, Rotation } from '@/types';
 
 import vectors from '../../../../tests/fixtures/build-validation.json';
 import { deserialize, serialize } from './serialize';
 import { cellKey } from './state';
 import type { EditorBuild } from './state';
 import { createEditorStore } from './store';
-import { makeStore, piece } from './store.helpers';
+import { makeStore, must, piece } from './test-helpers';
 import { validateBuildData } from './validate';
 
 /** A small, repeatable random number generator, so a failing run can be repeated. */
@@ -170,7 +170,7 @@ describe('the shared vectors', () => {
     type Source = {
         size: { w: number; h: number; d: number };
         palette: string[];
-        blocks: number[][];
+        blocks: BlockTuple[];
     };
 
     function descriptors(ids: string[]) {
@@ -202,6 +202,9 @@ describe('the shared vectors', () => {
             for (let i = 1; i < testCase.steps; i++) {
                 state().addStep();
             }
+
+            const pieces = descriptors(source.palette);
+
             for (const [
                 x,
                 y,
@@ -212,7 +215,7 @@ describe('the shared vectors', () => {
             ] of source.blocks) {
                 state().setCurrentStep(step);
                 state().setRotation(rotation as Rotation);
-                state().selectPiece(descriptors(source.palette)[paletteIndex]);
+                state().selectPiece(must(pieces[paletteIndex], 'piece'));
                 expect(state().place(x, y, z).placed).toBe(1);
             }
 
@@ -233,7 +236,7 @@ describe('the shared vectors', () => {
                     block[0],
                     block[1],
                     block[2],
-                    used.indexOf(block[3] as number),
+                    used.indexOf(block[3]),
                     block[4],
                     block[5],
                 ]),

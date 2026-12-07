@@ -7,6 +7,7 @@ use App\Models\Piece;
 use App\Models\User;
 use App\Support\Builds\BuildDataValidator;
 use App\Support\Builds\BuildDataViolation;
+use App\Support\Builds\BuildLimits;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -35,8 +36,10 @@ class ValidBuildData implements ValidationRule
             $violations = $this->unavailablePieces($palette);
         }
 
+        $limit = BuildLimits::fromConfig()->palette;
+
         foreach ($violations as $violation) {
-            $replace = ['limit' => config('builds.limits.palette')];
+            $replace = ['limit' => $limit];
 
             if ($violation->index !== null) {
                 $replace['number'] = $violation->index + 1;
@@ -52,20 +55,19 @@ class ValidBuildData implements ValidationRule
      */
     private function unavailablePieces(array $palette): array
     {
-        $visible = Piece::query()
-            ->visibleTo($this->user)
-            ->whereIn('id', $palette)
-            ->pluck('id')
-            ->all();
+        /** @var list<string> $visibleIds */
+        $visibleIds = Piece::query()->visibleTo($this->user)->whereIn('id', $palette)->pluck('id')->all();
+
+        $visible = array_flip($visibleIds);
 
         $violations = [];
 
         foreach ($palette as $index => $id) {
-            if (! in_array($id, $visible, true)) {
+            if (! isset($visible[$id])) {
                 $violations[] = new BuildDataViolation(BuildDataError::PalettePieceUnavailable, $index);
             }
         }
 
-        return array_slice($violations, 0, (int) config('builds.max_errors'));
+        return array_slice($violations, 0, BuildLimits::fromConfig()->maxErrors);
     }
 }

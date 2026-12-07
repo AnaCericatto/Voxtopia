@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useStore } from 'zustand';
-
+import { PanelHeading } from '@/components/panel-heading';
 import { Button } from '@/components/ui/button';
 import type { EditorStore } from '@/lib/build/store';
 
@@ -15,9 +15,7 @@ export function LayerPanel({ store }: { store: EditorStore }) {
 
     return (
         <section>
-            <h2 className="mb-2 text-xs font-bold tracking-wide uppercase">
-                Layer
-            </h2>
+            <PanelHeading className="mb-2">Layer</PanelHeading>
 
             <div className="flex items-center gap-2">
                 <Button

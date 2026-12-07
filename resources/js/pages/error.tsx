@@ -6,7 +6,15 @@ type ErrorPageProps = {
     status: number;
 };
 
-const messages: Record<number, { title: string; text: string }> = {
+type ErrorMessage = { title: string; text: string };
+
+/** Shown for a 500 and for any status that has no message of its own. */
+const serverError: ErrorMessage = {
+    title: 'Something went wrong',
+    text: 'It is our fault, not yours. Try again in a moment.',
+};
+
+const messages: Record<number, ErrorMessage> = {
     403: {
         title: 'You cannot open this',
         text: 'You do not have permission to see this page.',
@@ -14,10 +22,6 @@ const messages: Record<number, { title: string; text: string }> = {
     404: {
         title: 'Page not found',
         text: 'This page does not exist, or it is not yours to see.',
-    },
-    500: {
-        title: 'Something went wrong',
-        text: 'It is our fault, not yours. Try again in a moment.',
     },
     503: {
         title: 'Back soon',
@@ -31,7 +35,7 @@ const messages: Record<number, { title: string; text: string }> = {
  * data, like a mistyped address.
  */
 export default function ErrorPage({ status }: ErrorPageProps) {
-    const message = messages[status] ?? messages[500];
+    const message = messages[status] ?? serverError;
 
     return (
         <div className="flex min-h-svh items-center justify-center bg-background p-6">

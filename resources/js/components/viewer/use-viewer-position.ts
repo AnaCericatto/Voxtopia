@@ -9,7 +9,7 @@ import {
 import type { ViewerPosition } from '@/lib/build/viewer';
 
 /** How long Play stays on a step before it goes to the next one. */
-export const PLAY_INTERVAL_MS = 3000;
+const PLAY_INTERVAL_MS = 3000;
 
 /**
  * Where the viewer is (the finished build, then step 1 to n) and how it moves: by hand,

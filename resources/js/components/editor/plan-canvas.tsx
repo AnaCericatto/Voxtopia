@@ -4,30 +4,21 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useStore } from 'zustand';
 
 import { Button } from '@/components/ui/button';
+import { useElementSize } from '@/hooks/use-element-size';
+import { pieceColor } from '@/lib/build/palette';
 import type { Hover } from '@/lib/build/picking';
-import {
-    cellAt,
-    fitView,
-    panBy,
-    planBlocks,
-    planHover,
-    zoomAt,
-} from '@/lib/build/plan';
-import type { PlanView } from '@/lib/build/plan';
+import { planBlocks, planHover } from '@/lib/build/plan';
 import { lastShownStep } from '@/lib/build/steps';
-import { usesBrush } from '@/lib/build/store';
 import type { EditorStore } from '@/lib/build/store';
+import { usesBrush } from '@/lib/build/tool';
 
 import { drawPlan } from './plan-draw';
+import { usePlanView } from './use-plan-view';
+import { useStroke } from './use-stroke';
+import type { StrokeHandlers } from './use-stroke';
 
-type PlanCanvasProps = {
+type PlanCanvasProps = StrokeHandlers & {
     store: EditorStore;
-    /** The left button went down on a cell. */
-    onStrokeStart?: (hover: Hover) => void;
-    /** With the left button held, the mouse moved to another cell. */
-    onStrokeMove?: (hover: Hover) => void;
-    /** The left button went up. */
-    onStrokeEnd?: () => void;
 };
 
 type Cell2D = { x: number; z: number };
@@ -61,82 +52,15 @@ export function PlanCanvas({
 
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const [box, setBox] = useState({ width: 0, height: 0 });
-
-    // `null` means "fit the whole grid". Zooming or panning sets a view of our own, and
-    // the Fit button goes back to null.
-    const [custom, setCustom] = useState<PlanView | null>(null);
-    const view =
-        custom ?? (box.width > 0 ? fitView(size, box.width, box.height) : null);
+    const box = useElementSize(containerRef);
+    const { view, pan, fit, cellAtPoint } = usePlanView(canvasRef, size, box);
 
     // The cell under the mouse. The cursor is worked out from it while drawing, so it
     // stays right when the tool, the layer or the blocks change under a still mouse.
     const [pointerCell, setPointerCell] = useState<Cell2D | null>(null);
     const pointerCellRef = useRef<Cell2D | null>(null);
-    const drawingRef = useRef(false);
+    const stroke = useStroke({ onStrokeStart, onStrokeMove, onStrokeEnd });
     const panRef = useRef<{ x: number; y: number } | null>(null);
-
-    // Read by the event handlers, which must not go stale.
-    const viewRef = useRef<PlanView | null>(null);
-    const handlers = useRef({ onStrokeStart, onStrokeMove, onStrokeEnd });
-    useEffect(() => {
-        viewRef.current = view;
-        handlers.current = { onStrokeStart, onStrokeMove, onStrokeEnd };
-    });
-
-    // Follow the size of the space we are given.
-    useEffect(() => {
-        const container = containerRef.current;
-
-        if (container === null) {
-            return;
-        }
-
-        const observer = new ResizeObserver(([entry]) => {
-            setBox({
-                width: entry.contentRect.width,
-                height: entry.contentRect.height,
-            });
-        });
-
-        observer.observe(container);
-
-        return () => observer.disconnect();
-    }, []);
-
-    // The wheel zooms. It needs a native listener because React's are passive, and a
-    // passive listener cannot stop the page from scrolling.
-    useEffect(() => {
-        const canvas = canvasRef.current;
-
-        if (canvas === null) {
-            return;
-        }
-
-        const onWheel = (event: WheelEvent) => {
-            // Shift + wheel is the brush height, handled one level up.
-            if (event.shiftKey || viewRef.current === null) {
-                return;
-            }
-
-            event.preventDefault();
-
-            const rect = canvas.getBoundingClientRect();
-
-            setCustom(
-                zoomAt(
-                    viewRef.current,
-                    Math.exp(-event.deltaY * 0.0015),
-                    event.clientX - rect.left,
-                    event.clientY - rect.top,
-                ),
-            );
-        };
-
-        canvas.addEventListener('wheel', onWheel, { passive: false });
-
-        return () => canvas.removeEventListener('wheel', onWheel);
-    }, []);
 
     const lastShown = lastShownStep(hideLater, currentStep);
     const hover = planHover(pointerCell, tool, size, layer, blocks, lastShown);
@@ -152,8 +76,18 @@ export function PlanCanvas({
 
         const dpr = window.devicePixelRatio || 1;
 
-        canvas.width = Math.round(box.width * dpr);
-        canvas.height = Math.round(box.height * dpr);
+        // Assigning width or height reallocates the bitmap, even to the same value.
+        // drawPlan clears the canvas itself, so only do it when the size changed.
+        const pixelWidth = Math.round(box.width * dpr);
+        const pixelHeight = Math.round(box.height * dpr);
+
+        if (canvas.width !== pixelWidth) {
+            canvas.width = pixelWidth;
+        }
+
+        if (canvas.height !== pixelHeight) {
+            canvas.height = pixelHeight;
+        }
 
         const { current, below } = planBlocks(blocks, layer, lastShown);
 
@@ -170,28 +104,12 @@ export function PlanCanvas({
             hover,
             brushWidth,
             brushed: usesBrush(tool),
-            ghostColor:
-                selectedPiece === null
-                    ? '#ffffff'
-                    : (palette[selectedPiece]?.base_color ?? '#ffffff'),
+            ghostColor: pieceColor(palette, selectedPiece),
         });
     });
 
-    /** The cell of the plan under a pointer event, or null outside the grid. */
-    const cellOf = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-        if (viewRef.current === null) {
-            return null;
-        }
-
-        const rect = event.currentTarget.getBoundingClientRect();
-
-        return cellAt(
-            viewRef.current,
-            size,
-            event.clientX - rect.left,
-            event.clientY - rect.top,
-        );
-    };
+    const cellOf = (event: ReactPointerEvent<HTMLCanvasElement>) =>
+        cellAtPoint(event.currentTarget, event.clientX, event.clientY);
 
     /** What the tool would point at in a cell, worked out from the store as it is now. */
     const hoverFor = (cell: Cell2D | null): Hover | null => {
@@ -207,15 +125,6 @@ export function PlanCanvas({
         );
     };
 
-    const finishStroke = () => {
-        if (!drawingRef.current) {
-            return;
-        }
-
-        drawingRef.current = false;
-        handlers.current.onStrokeEnd?.();
-    };
-
     return (
         <div ref={containerRef} className="absolute inset-0">
             <canvas
@@ -229,8 +138,7 @@ export function PlanCanvas({
                         const target = hoverFor(cellOf(event));
 
                         if (target !== null) {
-                            drawingRef.current = true;
-                            handlers.current.onStrokeStart?.(target);
+                            stroke.start(target);
                         }
                     } else if (event.button === 1 || event.button === 2) {
                         event.preventDefault();
@@ -238,13 +146,10 @@ export function PlanCanvas({
                     }
                 }}
                 onPointerMove={(event) => {
-                    if (panRef.current !== null && viewRef.current !== null) {
-                        setCustom(
-                            panBy(
-                                viewRef.current,
-                                event.clientX - panRef.current.x,
-                                event.clientY - panRef.current.y,
-                            ),
+                    if (panRef.current !== null) {
+                        pan(
+                            event.clientX - panRef.current.x,
+                            event.clientY - panRef.current.y,
                         );
                         panRef.current = { x: event.clientX, y: event.clientY };
 
@@ -260,17 +165,15 @@ export function PlanCanvas({
                     pointerCellRef.current = cell;
                     setPointerCell(cell);
 
-                    if (drawingRef.current) {
-                        const target = hoverFor(cell);
+                    const target = hoverFor(cell);
 
-                        if (target !== null) {
-                            handlers.current.onStrokeMove?.(target);
-                        }
+                    if (target !== null) {
+                        stroke.move(target);
                     }
                 }}
                 onPointerUp={(event) => {
                     if (event.button === 0) {
-                        finishStroke();
+                        stroke.end();
                     } else {
                         panRef.current = null;
                     }
@@ -291,7 +194,7 @@ export function PlanCanvas({
                 variant="outline"
                 size="sm"
                 className="absolute right-2 bottom-2"
-                onClick={() => setCustom(null)}
+                onClick={fit}
                 title="Fit the whole grid in the window"
             >
                 <Maximize />

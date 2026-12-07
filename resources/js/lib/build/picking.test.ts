@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import {
-    axisNormal,
-    brushExtent,
-    floorCell,
-    gridLines,
-    resolveHover,
-    sameHover,
-} from './picking';
+import { axisNormal, floorCell, resolveHover, sameHover } from './picking';
 import type { Hit, Hover } from './picking';
 
 const size = { w: 6, h: 5, d: 6 };
@@ -50,7 +43,7 @@ describe('floorCell', () => {
     });
 });
 
-describe('resolveHover with the place tool (Q2 A)', () => {
+describe('resolveHover with the place tool', () => {
     const block = { x: 2, y: 1, z: 2 };
 
     it('puts the ghost next to the face that was hit', () => {
@@ -166,36 +159,5 @@ describe('sameHover', () => {
         ).toBe(false);
         expect(sameHover(a, null)).toBe(false);
         expect(sameHover(null, null)).toBe(true);
-    });
-});
-
-describe('brushExtent', () => {
-    it('is the brush box, cut where it would leave the grid', () => {
-        expect(brushExtent({ x: 0, y: 0, z: 0 }, 3, 2, size)).toEqual({
-            w: 3,
-            h: 2,
-            d: 3,
-        });
-        expect(brushExtent({ x: 5, y: 3, z: 4 }, 3, 4, size)).toEqual({
-            w: 1,
-            h: 2,
-            d: 2,
-        });
-        expect(brushExtent({ x: 0, y: 4, z: 0 }, 1, 1, size)).toEqual({
-            w: 1,
-            h: 1,
-            d: 1,
-        });
-    });
-});
-
-describe('gridLines', () => {
-    it('has one line for each grid line in both directions', () => {
-        const points = gridLines(3, 2);
-
-        // (3 + 1) + (2 + 1) = 7 lines, 6 numbers each.
-        expect(points).toHaveLength(7 * 6);
-        expect(points.slice(0, 6)).toEqual([0, 0, 0, 0, 0, 2]);
-        expect(points.slice(-6)).toEqual([0, 0, 2, 3, 0, 2]);
     });
 });

@@ -1,11 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-
+import { BuildOpenError } from '@/components/builds/build-open-error';
 import { BuildBar } from '@/components/editor/build-bar';
 import { EditorWorkspace } from '@/components/editor/editor-workspace';
-import { Button } from '@/components/ui/button';
 import { openBuild } from '@/lib/build/open';
-import { index } from '@/routes/builds';
 import type { Build, BuildLimits, PieceDescriptor } from '@/types';
 
 type EditBuildProps = {
@@ -38,18 +36,7 @@ function EditBuild({
     });
 
     if (opened.store === undefined) {
-        return (
-            <div className="mx-auto flex max-w-xl flex-col items-start gap-4 p-8">
-                <Head title="Cannot open build" />
-                <h1 className="text-2xl font-bold">
-                    This build cannot be opened
-                </h1>
-                <p className="text-muted-foreground">{opened.error}</p>
-                <Button asChild variant="outline">
-                    <Link href={index()}>Back to My builds</Link>
-                </Button>
-            </div>
-        );
+        return <BuildOpenError message={opened.error} />;
     }
 
     return (

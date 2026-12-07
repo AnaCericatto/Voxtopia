@@ -59,15 +59,6 @@
     --color-chart-3: var(--chart-3);
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
-
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
 }
 
 :root {
@@ -96,14 +87,6 @@
     --chart-4: #ffe66d;
     --chart-5: #f7a072;
     --radius: 0.5rem;
-    --sidebar: #ffffff;
-    --sidebar-foreground: #1a1a1a;
-    --sidebar-primary: #4ecdc4;
-    --sidebar-primary-foreground: #1a1a1a;
-    --sidebar-accent: #ffe66d;
-    --sidebar-accent-foreground: #1a1a1a;
-    --sidebar-border: #1a1a1a;
-    --sidebar-ring: #a388ee;
 }
 
 .dark-later {

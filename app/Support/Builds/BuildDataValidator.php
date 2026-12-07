@@ -17,21 +17,14 @@ final class BuildDataValidator
     /** Piece ids are lowercase ULIDs (what HasUlids generates). */
     private const PIECE_ID = '/^[0-9a-z]{26}\z/';
 
-    /**
-     * @param  array{width: int, height: int, depth: int, blocks: int, palette: int}  $limits
-     */
     public function __construct(
-        private readonly array $limits,
+        private readonly BuildLimits $limits,
         private readonly int $version,
-        private readonly int $maxErrors,
     ) {}
 
     public static function fromConfig(): self
     {
-        /** @var array{width: int, height: int, depth: int, blocks: int, palette: int} $limits */
-        $limits = config('builds.limits');
-
-        return new self($limits, (int) config('builds.data_version'), (int) config('builds.max_errors'));
+        return new self(BuildLimits::fromConfig(), config()->integer('builds.data_version'));
     }
 
     /**
@@ -63,7 +56,7 @@ final class BuildDataValidator
             return [new BuildDataViolation(BuildDataError::DataInvalid)];
         }
 
-        if (count($blocks) > $this->limits['blocks']) {
+        if (count($blocks) > $this->limits->blocks) {
             return [new BuildDataViolation(BuildDataError::TooManyBlocks)];
         }
 
@@ -77,8 +70,6 @@ final class BuildDataValidator
      */
     private function validateBlocks(array $blocks, array $size, int $paletteCount, int $stepCount): array
     {
-        ['w' => $w, 'h' => $h, 'd' => $d] = $size;
-
         $violations = [];
         $occupied = [];
 
@@ -86,26 +77,16 @@ final class BuildDataValidator
             if (! $this->isSixIntegers($block)) {
                 $violations[] = new BuildDataViolation(BuildDataError::BlockMalformed, $index);
             } else {
-                [$x, $y, $z, $paletteIndex, $rotation, $step] = $block;
-
-                $inside = $x >= 0 && $x < $w && $y >= 0 && $y < $h && $z >= 0 && $z < $d;
-
-                if (! $inside) {
-                    $violations[] = new BuildDataViolation(BuildDataError::BlockOutOfBounds, $index);
-                }
-                if ($paletteIndex < 0 || $paletteIndex >= $paletteCount) {
-                    $violations[] = new BuildDataViolation(BuildDataError::PaletteIndexOutOfRange, $index);
-                }
-                if ($rotation < 0 || $rotation > 3) {
-                    $violations[] = new BuildDataViolation(BuildDataError::RotationInvalid, $index);
-                }
-                if ($step < 0 || $step >= $stepCount) {
-                    $violations[] = new BuildDataViolation(BuildDataError::StepOutOfRange, $index);
+                foreach ($this->brokenRules($block, $size, $paletteCount, $stepCount) as $error) {
+                    $violations[] = new BuildDataViolation($error, $index);
                 }
 
-                // Every block is one whole cell for now (cubes). When shapes arrive,the footprint of each piece replaces this single cell.
-                if ($inside) {
-                    $cell = ($y * $d + $z) * $w + $x;
+                // Every block is one whole cell for now (cubes). When shapes arrive,
+                // the footprint of each piece replaces this single cell.
+                [$x, $y, $z] = $block;
+
+                if ($this->insideGrid($size, $x, $y, $z)) {
+                    $cell = ($y * $size['d'] + $z) * $size['w'] + $x;
 
                     if (isset($occupied[$cell])) {
                         $violations[] = new BuildDataViolation(BuildDataError::BlockOverlap, $index);
@@ -114,12 +95,52 @@ final class BuildDataValidator
                 }
             }
 
-            if (count($violations) >= $this->maxErrors) {
+            if (count($violations) >= $this->limits->maxErrors) {
                 break;
             }
         }
 
-        return array_slice($violations, 0, $this->maxErrors);
+        return array_slice($violations, 0, $this->limits->maxErrors);
+    }
+
+    /**
+     * The rules one well-formed block breaks, in a fixed order. Overlap is not here: it
+     * needs to know the other blocks.
+     *
+     * @param  array{int, int, int, int, int, int}  $block
+     * @param  array{w: int, h: int, d: int}  $size
+     * @return list<BuildDataError>
+     */
+    private function brokenRules(array $block, array $size, int $paletteCount, int $stepCount): array
+    {
+        [$x, $y, $z, $paletteIndex, $rotation, $step] = $block;
+
+        $broken = [];
+
+        if (! $this->insideGrid($size, $x, $y, $z)) {
+            $broken[] = BuildDataError::BlockOutOfBounds;
+        }
+        if ($paletteIndex < 0 || $paletteIndex >= $paletteCount) {
+            $broken[] = BuildDataError::PaletteIndexOutOfRange;
+        }
+        if ($rotation < 0 || $rotation > 3) {
+            $broken[] = BuildDataError::RotationInvalid;
+        }
+        if ($step < 0 || $step >= $stepCount) {
+            $broken[] = BuildDataError::StepOutOfRange;
+        }
+
+        return $broken;
+    }
+
+    /**
+     * @param  array{w: int, h: int, d: int}  $size
+     */
+    private function insideGrid(array $size, int $x, int $y, int $z): bool
+    {
+        return $x >= 0 && $x < $size['w']
+            && $y >= 0 && $y < $size['h']
+            && $z >= 0 && $z < $size['d'];
     }
 
     /**
@@ -139,9 +160,9 @@ final class BuildDataValidator
             return null;
         }
 
-        if ($w < 1 || $w > $this->limits['width']
-            || $h < 1 || $h > $this->limits['height']
-            || $d < 1 || $d > $this->limits['depth']) {
+        if ($w < 1 || $w > $this->limits->width
+            || $h < 1 || $h > $this->limits->height
+            || $d < 1 || $d > $this->limits->depth) {
             return null;
         }
 
@@ -153,7 +174,7 @@ final class BuildDataValidator
      */
     private function isValidPalette(mixed $palette): bool
     {
-        if (! is_array($palette) || ! array_is_list($palette) || count($palette) > $this->limits['palette']) {
+        if (! is_array($palette) || ! array_is_list($palette) || count($palette) > $this->limits->palette) {
             return false;
         }
 

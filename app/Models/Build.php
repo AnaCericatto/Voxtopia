@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Enums\BuildVisibility;
+use Carbon\CarbonInterface;
 use Database\Factories\BuildFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,8 +15,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
-// Only the title is user-editable. user_id, visibility, data and block_count are written by actions, never by mass assignment.
 /**
+ * Only the title is user-editable. user_id, visibility, data and block_count are written
+ * by actions, never by mass assignment.
+ *
  * @phpstan-type BuildData array{
  *     version: int,
  *     size: array{w: int, h: int, d: int},
@@ -24,9 +26,16 @@ use Illuminate\Support\Collection;
  *     blocks: list<array{int, int, int, int, int, int}>
  * }
  *
+ * @property string $id
+ * @property string $user_id
+ * @property string $title
  * @property BuildVisibility $visibility
  * @property BuildData $data
+ * @property int $block_count
  * @property int $version
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ * @property CarbonInterface|null $deleted_at
  */
 #[Fillable(['title'])]
 class Build extends Model
@@ -60,12 +69,6 @@ class Build extends Model
     public function pieces(): BelongsToMany
     {
         return $this->belongsToMany(Piece::class, 'build_pieces')->withPivot('count');
-    }
-
-    /** @param Builder<Build> $query */
-    public function scopeOwnedBy(Builder $query, User $user): void
-    {
-        $query->where('user_id', $user->id);
     }
 
     /**

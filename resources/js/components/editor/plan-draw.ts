@@ -1,19 +1,20 @@
-import { brushExtent } from '@/lib/build/picking';
+import { brushExtent } from '@/lib/build/brush';
 import type { Hover } from '@/lib/build/picking';
 import type { PlanView } from '@/lib/build/plan';
 import type { Block } from '@/lib/build/state';
 import type { BuildSize, PieceDescriptor } from '@/types';
 
-// Same neutral colors as the 3D view (floor.tsx): the build must not look different
-// because of the site's design.
-const BACKGROUND = '#eceff1';
-const GROUND_COLOR = '#7bc47f';
-const LAYER_COLOR = '#6c8ead';
-const LINE_COLOR = '#6b7280';
+import {
+    BACKGROUND_COLOR,
+    GROUND_COLOR,
+    LAYER_COLOR,
+    LINE_COLOR,
+} from './scene-colors';
+
 const BORDER_COLOR = '#374151';
 const CURSOR_COLOR = '#4b5563';
 
-export type PlanDrawing = {
+type PlanDrawing = {
     /** The size of the canvas in CSS pixels. */
     width: number;
     height: number;
@@ -45,7 +46,7 @@ export function drawPlan(ctx: CanvasRenderingContext2D, d: PlanDrawing): void {
 
     ctx.setTransform(d.dpr, 0, 0, d.dpr, 0, 0);
     ctx.clearRect(0, 0, d.width, d.height);
-    ctx.fillStyle = BACKGROUND;
+    ctx.fillStyle = BACKGROUND_COLOR;
     ctx.fillRect(0, 0, d.width, d.height);
 
     const gridWidth = d.size.w * scale;

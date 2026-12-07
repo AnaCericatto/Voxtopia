@@ -1,45 +1,9 @@
 <?php
 
-use App\Actions\Builds\SaveBuild;
 use App\Models\Build;
 use App\Models\Piece;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
-
-/**
- * A valid save payload that uses the given piece (3 blocks in 2 steps).
- *
- * @return array<string, mixed>
- */
-function savePayload(Piece $piece, array $overrides = []): array
-{
-    return array_merge([
-        'version' => 1,
-        'title' => 'My house',
-        'steps' => [
-            ['title' => 'Walls', 'note' => 'Start with the walls'],
-            ['title' => 'Roof', 'note' => null],
-        ],
-        'data' => [
-            'version' => 1,
-            'size' => ['w' => 16, 'h' => 8, 'd' => 16],
-            'palette' => [$piece->id],
-            'blocks' => [[0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [2, 0, 0, 0, 1, 1]],
-        ],
-    ], $overrides);
-}
-
-/** A build of this user that was saved through the real action. */
-function savedBuild(User $user, ?Piece $piece = null): Build
-{
-    $piece ??= Piece::factory()->official()->create();
-    $payload = savePayload($piece);
-
-    $build = Build::factory()->for($user, 'owner')->create();
-    app(SaveBuild::class)->handle($build, $payload['title'], $payload['data'], $payload['steps'], 1);
-
-    return $build->fresh();
-}
 
 // --- guests ---
 
@@ -62,7 +26,7 @@ it('lists only my builds, newest first, without their data', function () {
             ->where('builds.0.title', 'Newer')
             ->where('builds.1.title', 'Older')
             ->missing('builds.0.data')
-            ->where('limits.blocks', 20000));
+            ->where('limits.blocks', config('builds.limits.blocks')));
 });
 
 // --- store ---
@@ -71,7 +35,7 @@ it('creates an empty private build with one step and opens the editor', function
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->post(route('builds.store'), ['title' => 'Hut', 'size' => ['w' => 16, 'h' => 8, 'd' => 12]])
+        ->post(route('builds.store'), newBuildPayload(['size' => ['w' => 16, 'h' => 8, 'd' => 12]]))
         ->assertRedirect();
 
     $build = $user->builds()->firstOrFail();
@@ -91,19 +55,23 @@ it('creates an empty private build with one step and opens the editor', function
     $this->actingAs($user)->get(route('builds.edit', $build))->assertOk();
 });
 
-it('refuses a new build with a bad title or size', function (array $payload) {
+it('refuses a new build with a bad title or size', function (string $case) {
     $user = User::factory()->create();
+    $limits = config('builds.limits');
 
-    $this->actingAs($user)->post(route('builds.store'), $payload)->assertSessionHasErrors();
+    $payload = match ($case) {
+        'no title' => ['title' => null],
+        'title too long' => ['title' => str_repeat('a', $limits['title'] + 1)],
+        'no size' => ['size' => null],
+        'too wide' => ['size' => ['w' => $limits['width'] + 1, 'h' => 8, 'd' => 16]],
+        'too high' => ['size' => ['w' => 16, 'h' => $limits['height'] + 1, 'd' => 16]],
+        'zero depth' => ['size' => ['w' => 16, 'h' => 8, 'd' => 0]],
+    };
+
+    $this->actingAs($user)->post(route('builds.store'), newBuildPayload($payload))->assertSessionHasErrors();
 
     expect(Build::count())->toBe(0);
-})->with([
-    'no title' => [['size' => ['w' => 16, 'h' => 8, 'd' => 16]]],
-    'no size' => [['title' => 'Hut']],
-    'too wide' => [['title' => 'Hut', 'size' => ['w' => 65, 'h' => 8, 'd' => 16]]],
-    'too high' => [['title' => 'Hut', 'size' => ['w' => 16, 'h' => 33, 'd' => 16]]],
-    'zero depth' => [['title' => 'Hut', 'size' => ['w' => 16, 'h' => 8, 'd' => 0]]],
-]);
+})->with(['no title', 'title too long', 'no size', 'too wide', 'too high', 'zero depth']);
 
 it('stops at the limit of builds per user', function () {
     config(['builds.limits.builds_per_user' => 2]);
@@ -111,7 +79,7 @@ it('stops at the limit of builds per user', function () {
     Build::factory()->for($user, 'owner')->count(2)->create();
 
     $this->actingAs($user)
-        ->post(route('builds.store'), ['title' => 'One too many', 'size' => ['w' => 16, 'h' => 8, 'd' => 16]])
+        ->post(route('builds.store'), newBuildPayload(['title' => 'One too many']))
         ->assertSessionHasErrors('limit');
 
     expect($user->builds()->count())->toBe(2);
@@ -124,7 +92,7 @@ it('does not count deleted builds towards the limit', function () {
     Build::factory()->for($user, 'owner')->create()->delete();
 
     $this->actingAs($user)
-        ->post(route('builds.store'), ['title' => 'Fits', 'size' => ['w' => 16, 'h' => 8, 'd' => 16]])
+        ->post(route('builds.store'), newBuildPayload(['title' => 'Fits']))
         ->assertSessionHasNoErrors();
 
     expect($user->builds()->count())->toBe(2);
@@ -146,7 +114,7 @@ it('shows my build with its palette and materials', function () {
             ->has('palette', 1)
             ->has('materials', 1)
             ->where('materials.0.count', 3)
-            ->where('limits.steps', 100));
+            ->where('limits.steps', config('builds.limits.steps')));
 });
 
 it('gives the editor the official pieces and the limits', function () {
@@ -158,7 +126,7 @@ it('gives the editor the official pieces and the limits', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('builds/edit', false)
             ->has('officialPieces', 3)
-            ->where('limits.width', 64)
+            ->where('limits.width', config('builds.limits.width'))
             ->where('build.data.size.w', 16));
 });
 
@@ -192,9 +160,7 @@ it('answers 404 to other users', function (string $action) {
 // --- update ---
 
 it('saves the title, data, block count, steps and materials', function () {
-    $user = User::factory()->create();
-    $piece = Piece::factory()->official()->create();
-    $build = Build::factory()->for($user, 'owner')->create();
+    [$user, $piece, $build] = userWithEmptyBuild();
 
     $this->actingAs($user)->put(route('builds.update', $build), savePayload($piece))
         ->assertSessionHasNoErrors()
@@ -213,13 +179,11 @@ it('saves the title, data, block count, steps and materials', function () {
 });
 
 it('replaces the steps and the materials when saved again', function () {
-    $user = User::factory()->create();
-    $piece = Piece::factory()->official()->create();
-    $build = savedBuild($user, $piece);
+    [$user, $piece, $build] = userWithSavedBuild();
 
     $empty = savePayload($piece, [
         'steps' => [['title' => 'Only step', 'note' => null]],
-        'data' => ['version' => 1, 'size' => ['w' => 16, 'h' => 8, 'd' => 16], 'palette' => [$piece->id], 'blocks' => []],
+        'data' => buildData(w: 16, h: 8, d: 16, palette: [$piece->id]),
         'version' => $build->version,
     ]);
 
@@ -249,9 +213,7 @@ it('keeps an unused palette entry out of the materials', function () {
 });
 
 it('ignores a block count sent by the client', function () {
-    $user = User::factory()->create();
-    $piece = Piece::factory()->official()->create();
-    $build = Build::factory()->for($user, 'owner')->create();
+    [$user, $piece, $build] = userWithEmptyBuild();
 
     $this->actingAs($user)->put(route('builds.update', $build), savePayload($piece) + ['block_count' => 5])
         ->assertSessionHasNoErrors();
@@ -260,9 +222,7 @@ it('ignores a block count sent by the client', function () {
 });
 
 it('stores only the known keys of the data', function () {
-    $user = User::factory()->create();
-    $piece = Piece::factory()->official()->create();
-    $build = Build::factory()->for($user, 'owner')->create();
+    [$user, $piece, $build] = userWithEmptyBuild();
 
     $payload = savePayload($piece);
     $payload['data']['extra'] = str_repeat('x', 1000);
@@ -277,9 +237,8 @@ it('stores only the known keys of the data', function () {
 });
 
 it('refuses invalid data and saves nothing', function (string $case) {
-    $user = User::factory()->create();
-    $piece = Piece::factory()->official()->create();
-    $build = savedBuild($user, $piece);
+    [$user, $piece, $build] = userWithSavedBuild();
+
     $foreign = Piece::factory()->create(); // private piece of another user
 
     $payload = savePayload($piece, ['title' => 'Changed', 'version' => $build->version]);
@@ -307,23 +266,32 @@ it('refuses invalid data and saves nothing', function (string $case) {
     'unknown piece',
 ]);
 
-it('refuses bad titles and steps', function (string $field, mixed $value) {
-    $user = User::factory()->create();
-    $piece = Piece::factory()->official()->create();
-    $build = savedBuild($user, $piece);
+it('refuses bad titles and steps', function (string $case) {
+    [$user, $piece, $build] = userWithSavedBuild();
+    $limits = config('builds.limits');
+
+    [$field, $value] = match ($case) {
+        'no title' => ['title', ''],
+        'title too long' => ['title', str_repeat('a', $limits['title'] + 1)],
+        'no steps' => ['steps', []],
+        'too many steps' => ['steps', array_fill(0, $limits['steps'] + 1, ['title' => 'Step', 'note' => null])],
+        'step without a title' => ['steps.0.title', ''],
+        'step title too long' => ['steps.0.title', str_repeat('a', $limits['step_title'] + 1)],
+        'step note too long' => ['steps.0.note', str_repeat('a', $limits['step_note'] + 1)],
+    };
 
     $payload = savePayload($piece, ['version' => $build->version]);
     data_set($payload, $field, $value);
 
     $this->actingAs($user)->put(route('builds.update', $build), $payload)->assertSessionHasErrors();
 })->with([
-    'no title' => ['title', ''],
-    'title too long' => ['title', str_repeat('a', 101)],
-    'no steps' => ['steps', []],
-    'too many steps' => ['steps', array_fill(0, 101, ['title' => 'Step', 'note' => null])],
-    'step without a title' => ['steps.0.title', ''],
-    'step title too long' => ['steps.0.title', str_repeat('a', 101)],
-    'step note too long' => ['steps.0.note', str_repeat('a', 2001)],
+    'no title',
+    'title too long',
+    'no steps',
+    'too many steps',
+    'step without a title',
+    'step title too long',
+    'step note too long',
 ]);
 
 // --- destroy ---

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { createPainter, describeStroke } from './paint';
 import type { PaintTotals } from './paint';
 import type { Hover } from './picking';
-import { makeStore } from './store.helpers';
+import { makeStore, must } from './test-helpers';
 
 const at = (
     x: number,
@@ -163,7 +163,9 @@ describe('painting with the replace tool', () => {
             store.getState().place(x, 0, 0);
         }
 
-        store.getState().selectPiece({ ...store.getState().build.palette[1]! });
+        store
+            .getState()
+            .selectPiece({ ...must(store.getState().build.palette[1]) });
         store.getState().setTool('replace');
         const painter = createPainter(store);
 

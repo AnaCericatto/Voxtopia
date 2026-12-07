@@ -3,7 +3,7 @@ import type { PieceDescriptor } from '@/types';
 import type { Block } from './state';
 
 /** The palette indexes that at least one block uses. */
-export function usedPieceIndexes(blocks: Map<number, Block>): Set<number> {
+function usedPieceIndexes(blocks: Map<number, Block>): Set<number> {
     const used = new Set<number>();
 
     for (const block of blocks.values()) {
@@ -56,4 +56,18 @@ export function pruneUnused(
     });
 
     return { palette: kept, indexes };
+}
+
+const NO_PIECE_COLOR = '#ffffff';
+
+/** The color of a piece, for the ghost under the mouse. White when none is selected. */
+export function pieceColor(
+    palette: PieceDescriptor[],
+    index: number | null,
+): string {
+    if (index === null) {
+        return NO_PIECE_COLOR;
+    }
+
+    return palette[index]?.base_color ?? NO_PIECE_COLOR;
 }

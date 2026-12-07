@@ -1,6 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { useStore } from 'zustand';
-
+import { PanelHeading } from '@/components/panel-heading';
 import { Button } from '@/components/ui/button';
 import type { EditorStore } from '@/lib/build/store';
 
@@ -64,9 +64,7 @@ export function BrushPanel({ store }: { store: EditorStore }) {
 
     return (
         <section>
-            <h2 className="mb-2 text-xs font-bold tracking-wide uppercase">
-                Brush
-            </h2>
+            <PanelHeading className="mb-2">Brush</PanelHeading>
 
             <div className="flex flex-col gap-2">
                 <Stepper

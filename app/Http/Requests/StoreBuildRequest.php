@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Build;
+use App\Support\Builds\BuildLimits;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreBuildRequest extends FormRequest
@@ -17,14 +18,14 @@ class StoreBuildRequest extends FormRequest
      */
     public function rules(): array
     {
-        $limits = config('builds.limits');
+        $limits = BuildLimits::fromConfig();
 
         return [
-            'title' => ['required', 'string', 'max:'.$limits['title']],
+            'title' => ['required', 'string', 'max:'.$limits->title],
             'size' => ['required', 'array'],
-            'size.w' => ['required', 'integer', 'between:1,'.$limits['width']],
-            'size.h' => ['required', 'integer', 'between:1,'.$limits['height']],
-            'size.d' => ['required', 'integer', 'between:1,'.$limits['depth']],
+            'size.w' => ['required', 'integer', 'between:1,'.$limits->width],
+            'size.h' => ['required', 'integer', 'between:1,'.$limits->height],
+            'size.d' => ['required', 'integer', 'between:1,'.$limits->depth],
         ];
     }
 }
