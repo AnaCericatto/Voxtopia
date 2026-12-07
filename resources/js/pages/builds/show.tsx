@@ -11,7 +11,13 @@ import { deserialize } from '@/lib/build/serialize';
 import type { EditorBuild } from '@/lib/build/state';
 import { countByStep } from '@/lib/build/steps';
 import { stepAtPosition } from '@/lib/build/viewer';
-import type { Build, BuildLimits, PieceDescriptor } from '@/types';
+import type {
+    Build,
+    BuildAbilities,
+    BuildAuthor,
+    BuildLimits,
+    PieceDescriptor,
+} from '@/types';
 import { ErrorBoundary } from '@/components/error-boundary';
 
 type ShowBuildProps = {
@@ -21,15 +27,19 @@ type ShowBuildProps = {
     /** The pieces the build uses, each with how many blocks (the whole build). */
     materials: PieceDescriptor[];
     limits: BuildLimits;
+    author: BuildAuthor;
+    can: BuildAbilities;
 };
 
 type ViewerProps = {
     build: Build;
     opened: EditorBuild;
     materials: PieceDescriptor[];
+    author: BuildAuthor;
+    can: BuildAbilities;
 };
 
-function Viewer({ build, opened, materials }: ViewerProps) {
+function Viewer({ build, opened, materials, author, can }: ViewerProps) {
     const { steps, blocks, palette, size } = opened;
     const { position, playing, goTo, next, previous, togglePlay } =
         useViewerPosition(steps.length);
@@ -54,9 +64,12 @@ function Viewer({ build, opened, materials }: ViewerProps) {
 
     return (
         <div className="flex h-full flex-col">
-            <Head title={build.title} />
+            <Head title={build.title}>
+                {/* Also sent as a header. No search engine lists a build until there is moderation. */}
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
 
-            <ViewerBar build={build} />
+            <ViewerBar build={build} author={author} can={can} />
 
             {/* Side by side on a wide screen; the panel goes under the 3D view on a phone. */}
             <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -96,7 +109,14 @@ function Viewer({ build, opened, materials }: ViewerProps) {
     );
 }
 
-function ShowBuild({ build, palette, materials, limits }: ShowBuildProps) {
+function ShowBuild({
+    build,
+    palette,
+    materials,
+    limits,
+    author,
+    can,
+}: ShowBuildProps) {
     // The data is checked with the same rules as the server before anything is drawn.
     const [opened] = useState(() => {
         try {
@@ -123,7 +143,15 @@ function ShowBuild({ build, palette, materials, limits }: ShowBuildProps) {
         );
     }
 
-    return <Viewer build={build} opened={opened.build} materials={materials} />;
+    return (
+        <Viewer
+            build={build}
+            opened={opened.build}
+            materials={materials}
+            author={author}
+            can={can}
+        />
+    );
 }
 
 // The key makes React start from scratch when you go from one build to another.

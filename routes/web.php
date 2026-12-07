@@ -5,10 +5,17 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+// The viewer is open to everyone, signed in or not: BuildPolicy::view decides (a private build
+// answers 404). It is kept out of search engines, and limited per visitor because every
+// request loads the whole build.
+Route::get('builds/{build}', [BuildController::class, 'show'])
+    ->middleware(['throttle:build-views', 'noindex'])
+    ->name('builds.show');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     // Where login sends people (and old links). "My builds" is the home of a signed-in user.
     Route::redirect('dashboard', '/builds')->name('dashboard');
-    Route::resource('builds', BuildController::class)->except(['create', 'update']);
+    Route::resource('builds', BuildController::class)->except(['create', 'update', 'show']);
 
     // Saving is the heavy request: limited in how often and how big (AppServiceProvider, LimitRequestSize).
     Route::put('builds/{build}', [BuildController::class, 'update'])

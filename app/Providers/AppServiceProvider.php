@@ -31,6 +31,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by((string) $user->id);
         });
 
+        // Guests have no id, so they are counted by address.
+        RateLimiter::for('build-views', function (Request $request): Limit {
+            $user = $request->user();
+
+            return Limit::perMinute(60)->by($user instanceof User ? (string) $user->id : ($request->ip() ?? 'unknown'));
+        });
+
         RateLimiter::for('build-sharing', function (Request $request): Limit {
             /** @var User $user */
             $user = $request->user();

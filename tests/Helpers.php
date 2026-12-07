@@ -90,6 +90,15 @@ function savedBuild(User $user, ?Piece $piece = null): Build
     return $build->fresh();
 }
 
+/** A saved build (with blocks) of this user, shared as the given visibility. */
+function sharedBuild(User $owner, string $visibility = 'public'): Build
+{
+    $build = savedBuild($owner);
+    $build->forceFill(['visibility' => $visibility])->save();
+
+    return $build->fresh();
+}
+
 /**
  * The payload of the Share dialog.
  *

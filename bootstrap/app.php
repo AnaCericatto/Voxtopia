@@ -3,6 +3,7 @@
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimitRequestSize;
+use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,7 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance']);
 
-        $middleware->alias(['limit.size' => LimitRequestSize::class]);
+        $middleware->alias([
+            'limit.size' => LimitRequestSize::class,
+            'noindex' => NoIndex::class,
+        ]);
 
         $middleware->append(SecurityHeaders::class);
 
