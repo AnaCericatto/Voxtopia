@@ -3,6 +3,31 @@
 Notable changes per release, following [Keep a Changelog](https://keepachangelog.com/). Versions follow the milestones in `docs/Design Document.md`.
 
 ## [Unreleased]
+### Added
+- The 32 official pieces, loaded from the database by `OfficialPiecesSeeder`
+- Build data format (version 1) with a PHP validator and a TypeScript validator that run the same shared test cases
+- Builds API: create, show, edit, save and delete, with limits read from `config/builds.php`
+- 3D editor: place, remove, replace, assign step and pick tools, height and width brushes, layers, rotation, undo and redo, piece panel and keyboard shortcuts
+- 2D plan view of the build
+- Steps panel: add, rename, write instructions and delete steps, and assign blocks to a step
+- Viewer: walk through a build step by step, with the materials list for each step
+- Saving detects a build that was saved somewhere else (another tab or device) and refuses to overwrite it
+- Usernames are lowercase and some names are reserved; profiles have a bio of up to 280 characters
+- Shared test helpers for PHP (`tests/Helpers.php`) and TypeScript (`test-helpers.ts`), and tests for the username and bio rules
+- Troubleshooting table in the README (mail, Xdebug, test database, seeding)
+
+### Changed
+- CI runs on PHP 8.4 and 8.5, cancels a run when a newer push arrives, has a 15 minute timeout and caches npm downloads
+- Static analysis (Larastan) moved from level 7 to level 9
+- TypeScript is stricter: `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, `noImplicitReturns`, `noFallthroughCasesInSwitch` and the unused checks
+- Stricter lint rules: `eqeqeq`, `no-console`, `no-explicit-any`, `no-non-null-assertion` and `consistent-type-imports`
+- Account pages share small components (`FormField`, `StatusMessage`, `UserAvatar`), and only the user fields the pages use are sent to the browser
+- The appearance cookie is checked against `light`, `dark` and `system` before it is used
+- `store.test.ts` is split by topic; test limits are read from the config instead of repeated numbers
+
+### Removed
+- Starter-kit leftovers: unused code and hooks, redundant platform packages in `package.json`, the missing `tailwind.config.js` entry and the extra watch ignores in `vite.config.ts`
+- Planning labels (such as `Q1` or `D9`) from comments and test names
 
 ## [0.0.1] - 2026-11-24
 ### Added
