@@ -437,7 +437,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             deleteStep: (index) => {
                 const { build, currentStep } = get();
 
-                // The first step stays (D10), and so does a build's only step.
+                // The first step stays, and so does a build's only step.
                 if (index <= 0 || index >= build.steps.length) {
                     return false;
                 }

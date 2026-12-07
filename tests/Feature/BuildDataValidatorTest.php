@@ -21,7 +21,7 @@ function buildData(array $blocks = [], int $w = 64, int $h = 32, int $d = 64): a
     ];
 }
 
-// The same vectors run in Vitest (M1.7), so PHP and TypeScript cannot drift apart.
+// The same vectors run in Vitest, so PHP and TypeScript cannot drift apart.
 dataset('build-validation vectors', function () {
     $file = json_decode(
         file_get_contents(__DIR__.'/../fixtures/build-validation.json'),

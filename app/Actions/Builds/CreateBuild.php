@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 final class CreateBuild
 {
     /**
-     * Creates an empty private build with one step ("New build" dialog, D8).
+     * Creates an empty private build with one step ("New build" dialog).
      *
      * @throws ValidationException when the user already has the maximum number of builds
      */

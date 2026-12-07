@@ -94,7 +94,7 @@ describe('the height brush', () => {
         expect(ys).toEqual([1, 2, 3]);
     });
 
-    it('places the free cells and says how many were skipped (D9)', () => {
+    it('places the free cells and says how many were skipped', () => {
         const store = makeStore();
         store.getState().place(2, 2, 2); // occupies the middle layer
         store.getState().setBrushHeight(3);
@@ -274,7 +274,7 @@ describe('remove', () => {
         expect(store.getState().build.blocks.size).toBe(0);
     });
 
-    it('uses the brush height too (Q3)', () => {
+    it('uses the brush height too', () => {
         const store = makeStore();
         store.getState().setBrushHeight(4);
         store.getState().place(0, 0, 0);
@@ -393,7 +393,7 @@ describe('replace', () => {
     });
 });
 
-describe('rotation (Q1)', () => {
+describe('rotation', () => {
     it('turns a block a quarter turn at a time', () => {
         const store = makeStore();
         store.getState().place(0, 0, 0);

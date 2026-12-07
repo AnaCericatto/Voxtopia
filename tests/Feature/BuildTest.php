@@ -57,7 +57,7 @@ it('counts the pieces it uses', function () {
     expect($build->pieces()->first()->pivot->count)->toBe(12);
 });
 
-it('scopes builds to their owner', function () {
+it('lists only the builds of its owner', function () {
     $owner = User::factory()->create();
     Build::factory()->for($owner, 'owner')->count(2)->create();
     Build::factory()->create();

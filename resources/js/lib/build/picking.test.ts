@@ -43,7 +43,7 @@ describe('floorCell', () => {
     });
 });
 
-describe('resolveHover with the place tool (Q2 A)', () => {
+describe('resolveHover with the place tool', () => {
     const block = { x: 2, y: 1, z: 2 };
 
     it('puts the ghost next to the face that was hit', () => {

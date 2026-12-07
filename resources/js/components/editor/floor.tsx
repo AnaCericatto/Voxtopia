@@ -21,7 +21,7 @@ type FloorProps = {
 };
 
 /**
- * The ground, the grid, the layer plane (Q1 C: it is always drawn) and the outline of
+ * The ground, the grid, the layer plane (it is always drawn) and the outline of
  * the build area. The layer plane is also what the mouse hits when it points at an empty
  * cell. On layer 0 it is the ground itself.
  */
