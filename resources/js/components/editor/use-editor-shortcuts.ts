@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
-import { isTypingTarget } from '@/lib/dom';
+import { isInsideDialog, isTypingTarget } from '@/lib/dom';
 import { applyShortcut, shortcutFor, wheelStep } from '@/lib/build/shortcuts';
 import type { EditorStore } from '@/lib/build/store';
 
@@ -10,7 +10,7 @@ export function useEditorShortcuts(
 ): void {
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
-            if (isTypingTarget(event.target)) {
+            if (isTypingTarget(event.target) || isInsideDialog(event.target)) {
                 return;
             }
 

@@ -115,8 +115,8 @@ class BuildController extends Controller
     {
         $changeSharing->handle(
             $build,
-            BuildVisibility::from($request->string('visibility')->toString()),
-            $request->boolean('allow_copy'),
+            $request->filled('visibility') ? BuildVisibility::from($request->string('visibility')->toString()) : null,
+            $request->filled('allow_copy') ? $request->boolean('allow_copy') : null,
         );
 
         return back();

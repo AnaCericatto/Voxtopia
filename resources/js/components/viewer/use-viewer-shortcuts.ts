@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isTypingTarget } from '@/lib/dom';
+import { isInsideDialog, isTypingTarget } from '@/lib/dom';
 import { viewerKey } from '@/lib/build/viewer';
 
 /** Left and right arrows go to the previous and the next step. */
@@ -9,7 +9,7 @@ export function useViewerShortcuts(
 ): void {
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
-            if (isTypingTarget(event.target)) {
+            if (isTypingTarget(event.target) || isInsideDialog(event.target)) {
                 return;
             }
 

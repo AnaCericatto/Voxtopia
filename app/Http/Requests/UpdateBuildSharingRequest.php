@@ -22,8 +22,8 @@ class UpdateBuildSharingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'visibility' => ['required', Rule::enum(BuildVisibility::class)],
-            'allow_copy' => ['required', 'boolean'],
+            'visibility' => ['required_without:allow_copy', 'nullable', Rule::enum(BuildVisibility::class)],
+            'allow_copy' => ['required_without:visibility', 'nullable', 'boolean'],
         ];
     }
 }

@@ -60,6 +60,7 @@ export type Build = {
     id: string;
     title: string;
     visibility: BuildVisibility;
+    allow_copy: boolean;
     block_count: number;
     data: BuildData;
     steps: BuildStep[];
@@ -68,7 +69,7 @@ export type Build = {
 };
 
 /** A row of "My builds" (BuildSummaryResource): no data, no steps. */
-export type BuildSummary = Omit<Build, 'data' | 'steps'>;
+export type BuildSummary = Omit<Build, 'data' | 'steps' | 'allow_copy'>;
 
 /** What the editor sends to save a build (PUT /builds/{build}). */
 export type SaveBuildPayload = {

@@ -44,6 +44,46 @@ it('stores whether copies are allowed', function (bool $allowed) {
     expect($build->fresh()->allow_copy)->toBe($allowed);
 })->with([true, false]);
 
+it('changes only what is sent', function () {
+    [$user, , $build] = userWithSavedBuild();
+    $build->forceFill(['visibility' => BuildVisibility::Public, 'allow_copy' => true])->save();
+
+    $this->actingAs($user)
+        ->patch(route('builds.sharing.update', $build), ['allow_copy' => false])
+        ->assertSessionHasNoErrors();
+
+    expect($build->fresh()->visibility)->toBe(BuildVisibility::Public)
+        ->and($build->fresh()->allow_copy)->toBeFalse();
+
+    $this->actingAs($user)
+        ->patch(route('builds.sharing.update', $build), ['visibility' => 'unlisted'])
+        ->assertSessionHasNoErrors();
+
+    expect($build->fresh()->visibility)->toBe(BuildVisibility::Unlisted)
+        ->and($build->fresh()->allow_copy)->toBeFalse();
+});
+
+it('shares without a choice about copies: nobody can copy it', function () {
+    [$user, , $build] = userWithSavedBuild();
+
+    $this->actingAs($user)
+        ->patch(route('builds.sharing.update', $build), ['visibility' => 'public'])
+        ->assertSessionHasNoErrors();
+
+    expect($build->fresh()->visibility)->toBe(BuildVisibility::Public)
+        ->and($build->fresh()->allow_copy)->toBeFalse();
+});
+
+it('lets the copies choice change on an empty build', function () {
+    [$user, , $build] = userWithEmptyBuild();
+
+    $this->actingAs($user)
+        ->patch(route('builds.sharing.update', $build), ['allow_copy' => true])
+        ->assertSessionHasNoErrors();
+
+    expect($build->fresh()->allow_copy)->toBeTrue();
+});
+
 it('is not an edit: the data, the version and the edit time stay as they were', function () {
     [$user, , $build] = userWithSavedBuild();
     $before = $build->fresh();
@@ -109,8 +149,8 @@ it('refuses a bad payload', function (array $payload) {
     expect($build->fresh()->visibility)->toBe(BuildVisibility::Private);
 })->with([
     'unknown visibility' => [['visibility' => 'secret', 'allow_copy' => false]],
-    'no visibility' => [['allow_copy' => false]],
-    'no allow_copy' => [['visibility' => 'public']],
+    'nothing sent' => [[]],
+    'only empty values' => [['visibility' => null, 'allow_copy' => null]],
     'allow_copy is not a boolean' => [['visibility' => 'public', 'allow_copy' => 'maybe']],
 ]);
 

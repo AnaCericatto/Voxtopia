@@ -16,3 +16,9 @@ export function isTypingTarget(target: EventTarget | null): boolean {
         target.isContentEditable
     );
 }
+
+export function isInsideDialog(target: EventTarget | null): boolean {
+    return (
+        target instanceof Element && target.closest('[role="dialog"]') !== null
+    );
+}
