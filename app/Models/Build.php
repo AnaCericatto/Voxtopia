@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
 /**
- * Only the title is user-editable. user_id, visibility, data and block_count are written
+ * Only the title is user-editable. user_id, visibility, allow_copy, data and block_count are written
  * by actions, never by mass assignment.
  *
  * @phpstan-type BuildData array{
@@ -30,6 +30,7 @@ use Illuminate\Support\Collection;
  * @property string $user_id
  * @property string $title
  * @property BuildVisibility $visibility
+ * @property bool $allow_copy
  * @property BuildData $data
  * @property int $block_count
  * @property int $version
@@ -47,6 +48,7 @@ class Build extends Model
     {
         return [
             'visibility' => BuildVisibility::class,
+            'allow_copy' => 'boolean',
             'data' => 'array',
             'block_count' => 'integer',
             'version' => 'integer',

@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Builds\ChangeSharing;
 use App\Actions\Builds\CreateBuild;
 use App\Actions\Builds\SaveBuild;
+use App\Enums\BuildVisibility;
 use App\Http\Requests\StoreBuildRequest;
 use App\Http\Requests\UpdateBuildRequest;
+use App\Http\Requests\UpdateBuildSharingRequest;
 use App\Http\Resources\BuildResource;
 use App\Http\Resources\BuildSummaryResource;
 use App\Http\Resources\PieceResource;
@@ -103,6 +106,18 @@ class BuildController extends Controller
         $steps = $request->validated('steps');
 
         $saveBuild->handle($build, $request->string('title')->toString(), $data, $steps, $request->integer('version'));
+
+        return back();
+    }
+
+    /** The Share dialog: who can see the build, and whether others may copy it. */
+    public function updateSharing(UpdateBuildSharingRequest $request, Build $build, ChangeSharing $changeSharing): RedirectResponse
+    {
+        $changeSharing->handle(
+            $build,
+            BuildVisibility::from($request->string('visibility')->toString()),
+            $request->boolean('allow_copy'),
+        );
 
         return back();
     }

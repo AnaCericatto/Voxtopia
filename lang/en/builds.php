@@ -4,6 +4,7 @@ return [
     'limit_reached' => 'You have reached the limit of :limit builds. Delete one to create another.',
     'default_step_title' => 'Step :number',
     'conflict' => 'This build was saved somewhere else (another tab or device) since you opened it. Nothing was overwritten. Reload the page to get the latest version.',
+    'share_empty' => 'An empty build cannot be shared. Add at least one block and save the build first.',
 
     'errors' => [
         'data_invalid' => 'The build data is not in the expected format.',

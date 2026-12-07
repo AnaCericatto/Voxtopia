@@ -14,6 +14,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('builds/{build}', [BuildController::class, 'update'])
         ->middleware(['throttle:build-saves', 'limit.size'])
         ->name('builds.update');
+
+    Route::patch('builds/{build}/sharing', [BuildController::class, 'updateSharing'])
+        ->middleware('throttle:build-sharing')
+        ->name('builds.sharing.update');
 });
 
 require __DIR__.'/settings.php';

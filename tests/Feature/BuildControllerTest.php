@@ -100,6 +100,18 @@ it('does not count deleted builds towards the limit', function () {
 
 // --- show and edit ---
 
+it('shows another user\'s unlisted or public build, but not a private one', function (string $visibility, int $status) {
+    $build = Build::factory()->create(['visibility' => $visibility]);
+
+    $this->actingAs(User::factory()->create())->get(route('builds.show', $build))->assertStatus($status);
+})->with([['unlisted', 200], ['public', 200], ['private', 404]]);
+
+it('never opens the editor of someone else\'s shared build', function () {
+    $build = Build::factory()->public()->create();
+
+    $this->actingAs(User::factory()->create())->get(route('builds.edit', $build))->assertNotFound();
+});
+
 it('shows my build with its palette and materials', function () {
     $user = User::factory()->create();
     $build = savedBuild($user);

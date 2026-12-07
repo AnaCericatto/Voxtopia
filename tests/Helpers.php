@@ -91,6 +91,17 @@ function savedBuild(User $user, ?Piece $piece = null): Build
 }
 
 /**
+ * The payload of the Share dialog.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function sharingPayload(array $overrides = []): array
+{
+    return array_merge(['visibility' => 'unlisted', 'allow_copy' => false], $overrides);
+}
+
+/**
  * A user, an official piece and an empty build of that user.
  *
  * @return array{User, Piece, Build}

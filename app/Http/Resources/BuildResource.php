@@ -23,6 +23,7 @@ class BuildResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'visibility' => $this->visibility->value,
+            'allow_copy' => $this->allow_copy,
             'block_count' => $this->block_count,
             'data' => $this->data,
             'steps' => $this->whenLoaded('steps', fn () => $this->steps->map(fn (BuildStep $step): array => [
