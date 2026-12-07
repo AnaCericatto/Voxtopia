@@ -1,26 +1,17 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { hasCommandKey } from './keys';
-import type { KeyInput } from './keys';
-
-const key = (modifiers: Partial<KeyInput>): KeyInput => ({
-    key: 'z',
-    ctrlKey: false,
-    metaKey: false,
-    shiftKey: false,
-    altKey: false,
-    ...modifiers,
-});
+import { keyInput } from './test-helpers';
 
 describe('hasCommandKey', () => {
     it('is true with Ctrl or Cmd', () => {
-        expect(hasCommandKey(key({ ctrlKey: true }))).toBe(true);
-        expect(hasCommandKey(key({ metaKey: true }))).toBe(true);
+        expect(hasCommandKey(keyInput('z', { ctrlKey: true }))).toBe(true);
+        expect(hasCommandKey(keyInput('z', { metaKey: true }))).toBe(true);
     });
 
     it('is false for a plain key, and for Shift and Alt alone', () => {
-        expect(hasCommandKey(key({}))).toBe(false);
-        expect(hasCommandKey(key({ shiftKey: true }))).toBe(false);
-        expect(hasCommandKey(key({ altKey: true }))).toBe(false);
+        expect(hasCommandKey(keyInput('z'))).toBe(false);
+        expect(hasCommandKey(keyInput('z', { shiftKey: true }))).toBe(false);
+        expect(hasCommandKey(keyInput('z', { altKey: true }))).toBe(false);
     });
 });

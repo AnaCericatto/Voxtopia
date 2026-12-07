@@ -10,7 +10,7 @@ import {
 } from './edits';
 import type { Block, EditorBuild } from './state';
 import { cellKey } from './state';
-import { piece } from './test-helpers';
+import { block, piece } from './test-helpers';
 
 const size = { w: 4, h: 3, d: 4 };
 const one = { width: 1, height: 1 };
@@ -21,9 +21,9 @@ function buildWith(...blocks: Block[]): EditorBuild {
         size,
         palette: [piece(1), piece(2)],
         blocks: new Map(
-            blocks.map((block) => [
-                cellKey(size, block.x, block.y, block.z),
-                block,
+            blocks.map((entry) => [
+                cellKey(size, entry.x, entry.y, entry.z),
+                entry,
             ]),
         ),
         steps: [
@@ -32,13 +32,6 @@ function buildWith(...blocks: Block[]): EditorBuild {
         ],
     };
 }
-
-const at = (
-    x: number,
-    y: number,
-    z: number,
-    extra: Partial<Block> = {},
-): Block => ({ x, y, z, piece: 0, rotation: 0, step: 0, ...extra });
 
 const placement = { piece: 1, rotation: 2 as const, step: 1 };
 
@@ -81,7 +74,7 @@ describe('planPlace', () => {
     });
 
     it('counts the cells it skips, and why', () => {
-        const build = buildWith(at(1, 0, 0));
+        const build = buildWith(block(1, 0, 0));
         const { changes, result } = planPlace(
             build,
             { x: 0, y: 0, z: 0 },
@@ -108,7 +101,7 @@ describe('planPlace', () => {
 
     it('stops at the block limit', () => {
         const { result } = planPlace(
-            buildWith(at(0, 0, 0)),
+            buildWith(block(0, 0, 0)),
             { x: 1, y: 0, z: 0 },
             { width: 2, height: 1 },
             placement,
@@ -130,7 +123,7 @@ describe('planPlace', () => {
 
 describe('planRemove', () => {
     it('removes the blocks in the brush box and ignores the empty cells', () => {
-        const build = buildWith(at(0, 0, 0), at(1, 0, 0));
+        const build = buildWith(block(0, 0, 0), block(1, 0, 0));
         const { changes, result } = planRemove(
             build,
             { x: 0, y: 0, z: 0 },
@@ -145,7 +138,7 @@ describe('planRemove', () => {
     });
 
     it('leaves the blocks that are not shown', () => {
-        const build = buildWith(at(0, 0, 0, { step: 1 }));
+        const build = buildWith(block(0, 0, 0, { step: 1 }));
         const { result } = planRemove(
             build,
             { x: 0, y: 0, z: 0 },
@@ -159,7 +152,7 @@ describe('planRemove', () => {
 
 describe('planReplace', () => {
     it('changes only the piece', () => {
-        const build = buildWith(at(0, 0, 0, { rotation: 3, step: 1 }));
+        const build = buildWith(block(0, 0, 0, { rotation: 3, step: 1 }));
         const { changes, result } = planReplace(
             build,
             { x: 0, y: 0, z: 0 },
@@ -170,12 +163,12 @@ describe('planReplace', () => {
 
         expect(result).toEqual({ replaced: 1, unchanged: 0 });
         expect(changes[0]?.after).toEqual(
-            at(0, 0, 0, { piece: 1, rotation: 3, step: 1 }),
+            block(0, 0, 0, { piece: 1, rotation: 3, step: 1 }),
         );
     });
 
     it('counts the blocks that already have the piece', () => {
-        const build = buildWith(at(0, 0, 0, { piece: 1 }));
+        const build = buildWith(block(0, 0, 0, { piece: 1 }));
         const { changes, result } = planReplace(
             build,
             { x: 0, y: 0, z: 0 },
@@ -190,7 +183,7 @@ describe('planReplace', () => {
 
     it('does nothing without a piece it may use', () => {
         const { changes } = planReplace(
-            buildWith(at(0, 0, 0)),
+            buildWith(block(0, 0, 0)),
             { x: 0, y: 0, z: 0 },
             one,
             all,
@@ -203,7 +196,7 @@ describe('planReplace', () => {
 
 describe('planAssign', () => {
     it('moves the blocks to the step, and counts those already in it', () => {
-        const build = buildWith(at(0, 0, 0), at(1, 0, 0, { step: 1 }));
+        const build = buildWith(block(0, 0, 0), block(1, 0, 0, { step: 1 }));
         const { changes, result } = planAssign(
             build,
             { x: 0, y: 0, z: 0 },
@@ -220,7 +213,7 @@ describe('planAssign', () => {
 describe('planRotate', () => {
     it('turns a block a quarter', () => {
         const changes = planRotate(
-            buildWith(at(1, 0, 1, { rotation: 3 })),
+            buildWith(block(1, 0, 1, { rotation: 3 })),
             { x: 1, y: 0, z: 1 },
             all,
         );
@@ -230,7 +223,7 @@ describe('planRotate', () => {
     });
 
     it('does nothing for an empty cell, a cell outside the grid or a hidden block', () => {
-        const build = buildWith(at(1, 0, 1, { step: 1 }));
+        const build = buildWith(block(1, 0, 1, { step: 1 }));
 
         expect(planRotate(build, { x: 0, y: 0, z: 0 }, all)).toEqual([]);
         expect(planRotate(build, { x: 9, y: 0, z: 0 }, all)).toEqual([]);
@@ -246,10 +239,10 @@ describe('planRotate', () => {
 
 describe('shownBlockAt', () => {
     it('finds the block of a cell', () => {
-        const block = at(2, 1, 3);
+        const wall = block(2, 1, 3);
 
         expect(
-            shownBlockAt(buildWith(block), { x: 2, y: 1, z: 3 }, all),
-        ).toEqual({ key: cellKey(size, 2, 1, 3), block });
+            shownBlockAt(buildWith(wall), { x: 2, y: 1, z: 3 }, all),
+        ).toEqual({ key: cellKey(size, 2, 1, 3), block: wall });
     });
 });

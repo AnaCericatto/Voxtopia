@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { KeyInput } from './keys';
+import { keyInput } from './test-helpers';
 import {
     clampPosition,
     isLastPosition,
@@ -8,15 +8,6 @@ import {
     stepAtPosition,
     viewerKey,
 } from './viewer';
-
-const key = (name: string, extra: Partial<KeyInput> = {}): KeyInput => ({
-    key: name,
-    ctrlKey: false,
-    metaKey: false,
-    shiftKey: false,
-    altKey: false,
-    ...extra,
-});
 
 describe('positions', () => {
     it('shows the finished build at position 0 and step p - 1 after that', () => {
@@ -46,13 +37,13 @@ describe('positions', () => {
 
 describe('viewerKey', () => {
     it('maps the left and right arrows', () => {
-        expect(viewerKey(key('ArrowLeft'))).toBe('previous');
-        expect(viewerKey(key('ArrowRight'))).toBe('next');
+        expect(viewerKey(keyInput('ArrowLeft'))).toBe('previous');
+        expect(viewerKey(keyInput('ArrowRight'))).toBe('next');
     });
 
     it('leaves other keys alone', () => {
-        expect(viewerKey(key('ArrowUp'))).toBeNull();
-        expect(viewerKey(key('a'))).toBeNull();
+        expect(viewerKey(keyInput('ArrowUp'))).toBeNull();
+        expect(viewerKey(keyInput('a'))).toBeNull();
     });
 
     it('leaves arrows with a modifier to the browser', () => {
@@ -62,7 +53,7 @@ describe('viewerKey', () => {
             { altKey: true },
             { shiftKey: true },
         ]) {
-            expect(viewerKey(key('ArrowLeft', extra))).toBeNull();
+            expect(viewerKey(keyInput('ArrowLeft', extra))).toBeNull();
         }
     });
 });

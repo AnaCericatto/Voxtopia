@@ -9,29 +9,29 @@ import {
     record,
 } from './history';
 import type { CellChange, Command } from './history';
-import type { Block } from './state';
-
-function block(x: number, piece = 0): Block {
-    return { x, y: 0, z: 0, piece, rotation: 0, step: 0 };
-}
+import { block } from './test-helpers';
 
 function placed(key: number): CellChange {
-    return { key, before: undefined, after: block(key) };
+    return { key, before: undefined, after: block(key, 0, 0) };
 }
 
 describe('mergeChange', () => {
     it('keeps one entry per cell, with the first before and the last after', () => {
         const changes = new Map<number, CellChange>();
 
-        mergeChange(changes, { key: 1, before: undefined, after: block(1, 0) });
         mergeChange(changes, {
             key: 1,
-            before: block(1, 0),
-            after: block(1, 2),
+            before: undefined,
+            after: block(1, 0, 0, { piece: 0 }),
+        });
+        mergeChange(changes, {
+            key: 1,
+            before: block(1, 0, 0, { piece: 0 }),
+            after: block(1, 0, 0, { piece: 2 }),
         });
 
         expect([...changes.values()]).toEqual([
-            { key: 1, before: undefined, after: block(1, 2) },
+            { key: 1, before: undefined, after: block(1, 0, 0, { piece: 2 }) },
         ]);
     });
 
@@ -39,7 +39,11 @@ describe('mergeChange', () => {
         const changes = new Map<number, CellChange>();
 
         mergeChange(changes, placed(1));
-        mergeChange(changes, { key: 1, before: block(1), after: undefined });
+        mergeChange(changes, {
+            key: 1,
+            before: block(1, 0, 0),
+            after: undefined,
+        });
 
         expect(changes.size).toBe(0);
     });
@@ -48,11 +52,11 @@ describe('mergeChange', () => {
 describe('applyCommand', () => {
     const command: Command = [
         placed(1),
-        { key: 2, before: block(2), after: undefined },
+        { key: 2, before: block(2, 0, 0), after: undefined },
     ];
 
     it('redoes a command', () => {
-        const blocks = new Map([[2, block(2)]]);
+        const blocks = new Map([[2, block(2, 0, 0)]]);
 
         const next = applyCommand(blocks, command, 'redo');
 
@@ -60,7 +64,7 @@ describe('applyCommand', () => {
     });
 
     it('undoes a command', () => {
-        const blocks = new Map([[1, block(1)]]);
+        const blocks = new Map([[1, block(1, 0, 0)]]);
 
         const next = applyCommand(blocks, command, 'undo');
 
@@ -68,7 +72,7 @@ describe('applyCommand', () => {
     });
 
     it('does not change the map it was given', () => {
-        const blocks = new Map([[2, block(2)]]);
+        const blocks = new Map([[2, block(2, 0, 0)]]);
 
         applyCommand(blocks, command, 'redo');
 

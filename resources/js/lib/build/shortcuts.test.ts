@@ -6,67 +6,72 @@ import {
     shortcutFor,
     wheelStep,
 } from './shortcuts';
-import type { KeyInput } from './keys';
-import { makeStore } from './test-helpers';
-
-const key = (value: string, modifiers: Partial<KeyInput> = {}): KeyInput => ({
-    key: value,
-    ctrlKey: false,
-    metaKey: false,
-    shiftKey: false,
-    altKey: false,
-    ...modifiers,
-});
+import { keyInput, makeStore } from './test-helpers';
 
 describe('shortcutFor', () => {
     it('chooses the tools with B, E and I (upper or lower case)', () => {
-        expect(shortcutFor(key('b'))).toEqual({ type: 'tool', tool: 'place' });
-        expect(shortcutFor(key('E'))).toEqual({ type: 'tool', tool: 'remove' });
-        expect(shortcutFor(key('i'))).toEqual({ type: 'tool', tool: 'pick' });
-        expect(shortcutFor(key('r'))).toEqual({
+        expect(shortcutFor(keyInput('b'))).toEqual({
+            type: 'tool',
+            tool: 'place',
+        });
+        expect(shortcutFor(keyInput('E'))).toEqual({
+            type: 'tool',
+            tool: 'remove',
+        });
+        expect(shortcutFor(keyInput('i'))).toEqual({
+            type: 'tool',
+            tool: 'pick',
+        });
+        expect(shortcutFor(keyInput('r'))).toEqual({
             type: 'tool',
             tool: 'replace',
         });
-        expect(shortcutFor(key('a'))).toEqual({
+        expect(shortcutFor(keyInput('a'))).toEqual({
             type: 'tool',
             tool: 'assign',
         });
     });
 
     it('moves the layer with [ and ] or Page Down and Page Up', () => {
-        expect(shortcutFor(key('['))).toEqual({ type: 'layer', delta: -1 });
-        expect(shortcutFor(key(']'))).toEqual({ type: 'layer', delta: 1 });
-        expect(shortcutFor(key('PageDown'))).toEqual({
+        expect(shortcutFor(keyInput('['))).toEqual({
             type: 'layer',
             delta: -1,
         });
-        expect(shortcutFor(key('PageUp'))).toEqual({ type: 'layer', delta: 1 });
+        expect(shortcutFor(keyInput(']'))).toEqual({ type: 'layer', delta: 1 });
+        expect(shortcutFor(keyInput('PageDown'))).toEqual({
+            type: 'layer',
+            delta: -1,
+        });
+        expect(shortcutFor(keyInput('PageUp'))).toEqual({
+            type: 'layer',
+            delta: 1,
+        });
     });
 
     it('undoes with Ctrl+Z or Cmd+Z', () => {
-        expect(shortcutFor(key('z', { ctrlKey: true }))).toEqual({
+        expect(shortcutFor(keyInput('z', { ctrlKey: true }))).toEqual({
             type: 'undo',
         });
-        expect(shortcutFor(key('z', { metaKey: true }))).toEqual({
+        expect(shortcutFor(keyInput('z', { metaKey: true }))).toEqual({
             type: 'undo',
         });
     });
 
     it('redoes with Ctrl+Shift+Z or Ctrl+Y', () => {
         expect(
-            shortcutFor(key('Z', { ctrlKey: true, shiftKey: true })),
+            shortcutFor(keyInput('Z', { ctrlKey: true, shiftKey: true })),
         ).toEqual({ type: 'redo' });
-        expect(shortcutFor(key('y', { ctrlKey: true }))).toEqual({
+        expect(shortcutFor(keyInput('y', { ctrlKey: true }))).toEqual({
             type: 'redo',
         });
     });
 
     it('ignores other combinations, so browser shortcuts keep working', () => {
-        expect(shortcutFor(key('b', { ctrlKey: true }))).toBe(null);
-        expect(shortcutFor(key('e', { altKey: true }))).toBe(null);
-        expect(shortcutFor(key('B', { shiftKey: true }))).toBe(null);
-        expect(shortcutFor(key('t'))).toBe(null);
-        expect(shortcutFor(key('Enter'))).toBe(null);
+        expect(shortcutFor(keyInput('b', { ctrlKey: true }))).toBe(null);
+        expect(shortcutFor(keyInput('e', { altKey: true }))).toBe(null);
+        expect(shortcutFor(keyInput('B', { shiftKey: true }))).toBe(null);
+        expect(shortcutFor(keyInput('t'))).toBe(null);
+        expect(shortcutFor(keyInput('Enter'))).toBe(null);
     });
 });
 
@@ -122,21 +127,21 @@ describe('wheelStep', () => {
 
 describe('isSaveShortcut', () => {
     it('is Ctrl+S or Cmd+S, upper or lower case', () => {
-        expect(isSaveShortcut(key('s', { ctrlKey: true }))).toBe(true);
-        expect(isSaveShortcut(key('S', { metaKey: true }))).toBe(true);
+        expect(isSaveShortcut(keyInput('s', { ctrlKey: true }))).toBe(true);
+        expect(isSaveShortcut(keyInput('S', { metaKey: true }))).toBe(true);
     });
 
     it('is not a plain S, nor with Shift or Alt', () => {
-        expect(isSaveShortcut(key('s'))).toBe(false);
+        expect(isSaveShortcut(keyInput('s'))).toBe(false);
         expect(
-            isSaveShortcut(key('s', { ctrlKey: true, shiftKey: true })),
+            isSaveShortcut(keyInput('s', { ctrlKey: true, shiftKey: true })),
         ).toBe(false);
-        expect(isSaveShortcut(key('s', { ctrlKey: true, altKey: true }))).toBe(
-            false,
-        );
+        expect(
+            isSaveShortcut(keyInput('s', { ctrlKey: true, altKey: true })),
+        ).toBe(false);
     });
 
     it('is not one of the editor shortcuts', () => {
-        expect(shortcutFor(key('s', { ctrlKey: true }))).toBeNull();
+        expect(shortcutFor(keyInput('s', { ctrlKey: true }))).toBeNull();
     });
 });

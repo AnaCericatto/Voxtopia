@@ -1,38 +1,21 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { PieceDescriptor } from '@/types';
-
 import { materialsOf, needsForStep, sortByCount } from './materials';
-import type { Block } from './state';
-
-const pieceNamed = (id: string, name: string, count?: number) =>
-    ({
-        id,
-        name,
-        kind: 'cube',
-        base_color: '#ff0000',
-        is_official: true,
-        count,
-    }) as PieceDescriptor;
-
-const blockAt = (
-    x: number,
-    y: number,
-    z: number,
-    piece = 0,
-    step = 0,
-): [number, Block] => [x, { x, y, z, piece, rotation: 0, step }];
+import { blockEntry, piece } from './test-helpers';
 
 describe('needsForStep', () => {
-    const palette = [pieceNamed('a', 'Red cube'), pieceNamed('b', 'Blue cube')];
+    const palette = [
+        piece(0, { id: 'a', name: 'Red cube' }),
+        piece(0, { id: 'b', name: 'Blue cube' }),
+    ];
 
     it('counts the blocks a step adds, per piece, the most used first', () => {
         const blocks = new Map([
-            blockAt(0, 0, 0, 0, 0),
-            blockAt(1, 0, 0, 1, 1),
-            blockAt(2, 0, 0, 1, 1),
-            blockAt(3, 0, 0, 0, 1),
-            blockAt(4, 0, 0, 1, 1),
+            blockEntry(0, 0, 0, { piece: 0, step: 0 }),
+            blockEntry(1, 0, 0, { piece: 1, step: 1 }),
+            blockEntry(2, 0, 0, { piece: 1, step: 1 }),
+            blockEntry(3, 0, 0, { piece: 0, step: 1 }),
+            blockEntry(4, 0, 0, { piece: 1, step: 1 }),
         ]);
 
         const needs = needsForStep(blocks, palette, 1);
@@ -45,8 +28,8 @@ describe('needsForStep', () => {
 
     it('lists only the pieces the step uses', () => {
         const blocks = new Map([
-            blockAt(0, 0, 0, 0, 0),
-            blockAt(1, 0, 0, 1, 1),
+            blockEntry(0, 0, 0, { piece: 0, step: 0 }),
+            blockEntry(1, 0, 0, { piece: 1, step: 1 }),
         ]);
 
         expect(needsForStep(blocks, palette, 0)).toHaveLength(1);
@@ -57,7 +40,10 @@ describe('needsForStep', () => {
     });
 
     it('orders pieces with the same count by name', () => {
-        const blocks = new Map([blockAt(0, 0, 0, 1), blockAt(1, 0, 0, 0)]);
+        const blocks = new Map([
+            blockEntry(0, 0, 0, { piece: 1 }),
+            blockEntry(1, 0, 0, { piece: 0 }),
+        ]);
 
         expect(
             needsForStep(blocks, palette, 0).map((need) => need.piece.name),
@@ -68,9 +54,9 @@ describe('needsForStep', () => {
 describe('sortByCount', () => {
     it('puts the most used piece first, without changing the list it was given', () => {
         const pieces = [
-            pieceNamed('a', 'Red cube', 2),
-            pieceNamed('b', 'Blue cube', 9),
-            pieceNamed('c', 'Green cube', 9),
+            piece(0, { id: 'a', name: 'Red cube', count: 2 }),
+            piece(0, { id: 'b', name: 'Blue cube', count: 9 }),
+            piece(0, { id: 'c', name: 'Green cube', count: 9 }),
         ];
 
         expect(sortByCount(pieces).map((piece) => piece.name)).toEqual([
@@ -84,8 +70,8 @@ describe('sortByCount', () => {
 
 describe('materialsOf', () => {
     it('lists the pieces with their counts, the most used first', () => {
-        const red = pieceNamed('a', 'Red cube', 2);
-        const blue = pieceNamed('b', 'Blue cube', 9);
+        const red = piece(0, { id: 'a', name: 'Red cube', count: 2 });
+        const blue = piece(0, { id: 'b', name: 'Blue cube', count: 9 });
 
         expect(materialsOf([red, blue])).toEqual([
             { piece: blue, count: 9 },
@@ -94,7 +80,7 @@ describe('materialsOf', () => {
     });
 
     it('counts a piece without a count as 0', () => {
-        const red = pieceNamed('a', 'Red cube');
+        const red = piece(0, { id: 'a', name: 'Red cube' });
 
         expect(materialsOf([red])).toEqual([{ piece: red, count: 0 }]);
     });

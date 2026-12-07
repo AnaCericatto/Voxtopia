@@ -1,8 +1,10 @@
 import type { BuildSize, PieceDescriptor } from '@/types';
 
+import type { KeyInput } from './keys';
+import { cellKey } from './state';
+import type { Block, EditorBuild } from './state';
 import { createEditorStore } from './store';
 import type { EditorLimits } from './store';
-import type { EditorBuild } from './state';
 
 const defaultLimits: EditorLimits = {
     width: 64,
@@ -13,13 +15,56 @@ const defaultLimits: EditorLimits = {
     steps: 100,
 };
 
-export function piece(n: number): PieceDescriptor {
+/** The grid that gives the cell keys of `blockEntry` (big enough for any test block). */
+const entrySize: BuildSize = { w: 64, h: 32, d: 64 };
+
+/** A piece. Pieces with different numbers have different ids and names. */
+export function piece(
+    n: number,
+    overrides: Partial<PieceDescriptor> = {},
+): PieceDescriptor {
     return {
         id: `01${n.toString(16).padStart(24, '0')}`,
         name: `Piece ${n}`,
         kind: 'cube',
         base_color: '#FFFFFF',
         is_official: true,
+        ...overrides,
+    };
+}
+
+/** A block of the first piece, no rotation, in the first step. */
+export function block(
+    x: number,
+    y: number,
+    z: number,
+    overrides: Partial<Block> = {},
+): Block {
+    return { x, y, z, piece: 0, rotation: 0, step: 0, ...overrides };
+}
+
+/** A block with its cell key, ready to put in a `Map`. */
+export function blockEntry(
+    x: number,
+    y: number,
+    z: number,
+    overrides: Partial<Block> = {},
+): [number, Block] {
+    return [cellKey(entrySize, x, y, z), block(x, y, z, overrides)];
+}
+
+/** A key press. Without modifiers, no modifier key is down. */
+export function keyInput(
+    key: string,
+    modifiers: Partial<KeyInput> = {},
+): KeyInput {
+    return {
+        key,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        altKey: false,
+        ...modifiers,
     };
 }
 
