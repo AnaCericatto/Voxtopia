@@ -3,11 +3,13 @@
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimitRequestSize;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -20,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance']);
 
         $middleware->alias(['limit.size' => LimitRequestSize::class]);
+
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->web(append: [
             HandleAppearance::class,
@@ -49,6 +53,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if (isset($messages[$status]) && $request->header('X-Inertia') !== null && ! $request->isMethod('GET')) {
                 return back()->withErrors(['request' => __($messages[$status])]);
+            }
+
+            if (in_array($status, [403, 404, 500, 503], true) && ! ($status === 500 && config('app.debug'))) {
+                return Inertia::render('error', ['status' => $status])
+                    ->toResponse($request)
+                    ->setStatusCode($status);
             }
 
             return $response;
