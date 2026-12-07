@@ -1,7 +1,7 @@
 # Voxtopia - Design Document
 
-Status: Work in progress (M0 done, M1 in progress, see section 12).
-Last edit: 30-11-2026
+Status: Work in progress (M0 and M1 done, M2 next, see section 12).
+Last edit: 06-12-2026
 
 ## 1. What is Voxtopia
 A web app to **plan voxel builds in 2D and 3D, share them, and walk others through them step by step**. Builds can be for a specific game (Minecraft, Pokopia, ...) or general. People create their own **pieces** (blocks and items), keep them private or share them, and discover builds through search, tags and likes.
@@ -360,5 +360,4 @@ Rule: each feature PR includes its tests. CI must be green to merge.
 | M8 | Shape modeler | Users assemble their own parts (box, wedge, cylinder, cone, profile) |
 | M9 | AI | Photo → shape plan → build, using cubes and shapes |
 
-**Progress.** M0 is done (tag v0.0.1). M1 is in progress. Done: official pieces, build data format and validation (PHP and TypeScript), the builds API, and the 3D editor (tools, brushes, layers, undo/redo, piece panel).My builds, New build, editor page with Save.
- Missing: The 2D plan view, the steps panel, the viewer, and the release. Until the editor page exists, the editor can be tried at `/dev/scene` (local only).
+**Progress.** M0 is done (tag v0.0.1). M1 is done (tag v1.0.0): official pieces, the build data format and its validation (PHP and TypeScript), the builds API, My builds and New build, and the editor with 3D and 2D plan views, tools, brushes, layers, steps, undo/redo, collapsible panels and Save, plus the viewer. M2 (sharing) is next. Versions follow the milestones: M0 is v0.0.1, M1 is v1.0.0.

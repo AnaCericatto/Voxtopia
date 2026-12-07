@@ -4,7 +4,7 @@
 
 A web app to plan voxel builds in 2D and 3D, share them, and walk others through them step by step.
 
-**Status:** M0 and M1 Ready, M2 in development. See the [design document](docs/Design%20Document.md) for the plan and the milestones.
+**Status:** M0 and M1 done (v1.0.0), M2 (sharing) next. See the [design document](docs/Design%20Document.md) for the plan and the milestones.
 
 **Stack:** Laravel, Inertia, React, TypeScript, Tailwind, three.js (react-three-fiber), Zustand, PostgreSQL, Pest, Vitest.
 

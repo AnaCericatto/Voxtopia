@@ -3,6 +3,8 @@
 Notable changes per release, following [Keep a Changelog](https://keepachangelog.com/). Versions follow the milestones in `docs/Design Document.md`.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-06
 ### Added
 - The 32 official pieces, loaded from the database by `OfficialPiecesSeeder`
 - Build data format (version 1) with a PHP validator and a TypeScript validator that run the same shared test cases
@@ -15,6 +17,7 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 - Usernames are lowercase and some names are reserved; profiles have a bio of up to 280 characters
 - Shared test helpers for PHP (`tests/Helpers.php`) and TypeScript (`test-helpers.ts`), and tests for the username and bio rules
 - Troubleshooting table in the README (mail, Xdebug, test database, seeding)
+- Collapsible tools and pieces panels in the editor. They remember their state in the browser and float over the canvas on small screens, where they start closed
 
 ### Changed
 - CI runs on PHP 8.4 and 8.5, cancels a run when a newer push arrives, has a 15 minute timeout and caches npm downloads
@@ -24,6 +27,9 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 - Account pages share small components (`FormField`, `StatusMessage`, `UserAvatar`), and only the user fields the pages use are sent to the browser
 - The appearance cookie is checked against `light`, `dark` and `system` before it is used
 - `store.test.ts` is split by topic; test limits are read from the config instead of repeated numbers
+
+### Fixed
+- The cursor is now visible over empty cells for Remove, Replace and Assign step
 
 ### Removed
 - Starter-kit leftovers: unused code and hooks, redundant platform packages in `package.json`, the missing `tailwind.config.js` entry and the extra watch ignores in `vite.config.ts`
