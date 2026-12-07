@@ -3,6 +3,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import BareLayout from '@/layouts/bare-layout';
 import EditorLayout from '@/layouts/editor-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
@@ -12,6 +13,8 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            case name === 'error':
+                return BareLayout;
             case name === 'builds/edit' || name === 'builds/show':
                 return EditorLayout;
             case name.startsWith('auth/'):

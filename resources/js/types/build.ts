@@ -68,6 +68,17 @@ export type Build = {
     updated_at: string;
 };
 
+/** The public part of the person who made a build. Never the email. */
+export type BuildAuthor = {
+    name: string;
+    username: string;
+};
+
+/** What the person looking at the page may do. The server decides; the page only shows buttons. */
+export type BuildAbilities = {
+    edit: boolean;
+};
+
 /** A row of "My builds" (BuildSummaryResource): no data, no steps. */
 export type BuildSummary = Omit<Build, 'data' | 'steps' | 'allow_copy'>;
 

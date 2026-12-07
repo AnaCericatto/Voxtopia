@@ -64,15 +64,33 @@ class BuildController extends Controller
         return to_route('builds.edit', $build);
     }
 
-    /** The viewer: read-only, with the materials list. */
+    /**
+     * The viewer: read-only, with the materials list. Open to guests too (see the route).
+     * `can.edit` tells the page whether to show the Edit button: only the owner edits.
+     * The real guard is still the policy on the edit and update routes.
+     */
     public function show(Build $build): Response
     {
         Gate::authorize('view', $build);
 
-        $build->load(['steps', 'pieces']);
+        $build->load(['steps', 'pieces', 'owner']);
+
+        // A build always has an author (user_id is required and builds go with their user),
+        // but the relation type allows null, so a missing one counts as a missing build.
+        $owner = $build->owner;
+
+        if ($owner === null) {
+            abort(404);
+        }
 
         return Inertia::render('builds/show', [
             'build' => new BuildResource($build),
+            // Only the public part of the author: never the email.
+            'author' => [
+                'name' => $owner->name,
+                'username' => $owner->username,
+            ],
+            'can' => ['edit' => Gate::allows('update', $build)],
             'palette' => PieceResource::collection($build->palettePieces()),
             'materials' => PieceResource::collection($build->pieces),
             'limits' => config('builds.limits'),
