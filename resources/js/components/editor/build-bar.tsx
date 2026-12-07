@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isSaveShortcut } from '@/lib/build/shortcuts';
 import type { EditorStore } from '@/lib/build/store';
+import type { BuildVisibility } from '@/types';
+import { ShareDialog } from './share-dialog';
 import { useSaveBuild } from './use-save-build';
 import { useUnsavedWarning } from './use-unsaved-warning';
 
@@ -18,10 +20,19 @@ type BuildBarProps = {
     version: number;
     /** The longest title the server accepts. */
     maxTitle: number;
+    visibility: BuildVisibility;
+    allowCopy: boolean;
 };
 
 /** The bar above the editor: back to the list, the title, the unsaved marker and Save. */
-export function BuildBar({ store, buildId, version, maxTitle }: BuildBarProps) {
+export function BuildBar({
+    store,
+    buildId,
+    version,
+    maxTitle,
+    visibility,
+    allowCopy,
+}: BuildBarProps) {
     const title = useStore(store, (state) => state.title);
     const dirty = useStore(store, (state) => state.dirty);
     const { save, saving } = useSaveBuild(store, buildId, version);
@@ -73,12 +84,20 @@ export function BuildBar({ store, buildId, version, maxTitle }: BuildBarProps) {
                 {dirty ? 'Unsaved changes' : 'All changes saved'}
             </span>
 
-            <Button asChild variant="outline" size="sm" className="ml-auto">
-                <Link href={show(buildId)}>
-                    <Eye />
-                    View
-                </Link>
-            </Button>
+            <div className="ml-auto flex items-center gap-3">
+                <ShareDialog
+                    buildId={buildId}
+                    initial={{ visibility, allowCopy }}
+                    dirty={dirty}
+                />
+
+                <Button asChild variant="outline" size="sm">
+                    <Link href={show(buildId)}>
+                        <Eye />
+                        View
+                    </Link>
+                </Button>
+            </div>
 
             <Button
                 size="sm"

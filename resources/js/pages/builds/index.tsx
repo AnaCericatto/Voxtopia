@@ -4,6 +4,7 @@ import { DeleteBuildDialog } from '@/components/builds/delete-build-dialog';
 import { NewBuildDialog } from '@/components/builds/new-build-dialog';
 import { Button } from '@/components/ui/button';
 import type { BuildLimits, BuildSummary } from '@/types';
+import { VisibilityBadge } from '@/components/builds/visibility-badge';
 
 type BuildsIndexProps = {
     builds: BuildSummary[];
@@ -44,9 +45,14 @@ export default function BuildsIndex({ builds, limits }: BuildsIndexProps) {
                                 className="flex flex-wrap items-center gap-3 rounded-md border-2 border-foreground bg-card p-4 shadow-hard"
                             >
                                 <div className="min-w-0 flex-1">
-                                    <h2 className="truncate text-lg font-bold">
-                                        {build.title}
-                                    </h2>
+                                    <div className="flex items-center gap-2">
+                                        <h2 className="min-w-0 truncate text-lg font-bold">
+                                            {build.title}
+                                        </h2>
+                                        <VisibilityBadge
+                                            visibility={build.visibility}
+                                        />
+                                    </div>
                                     <p className="text-sm text-muted-foreground">
                                         {build.block_count.toLocaleString(
                                             'en-US',

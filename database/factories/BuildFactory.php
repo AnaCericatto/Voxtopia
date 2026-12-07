@@ -32,4 +32,14 @@ class BuildFactory extends Factory
             'block_count' => 0,
         ];
     }
+
+    public function unlisted(): static
+    {
+        return $this->state(fn () => ['visibility' => BuildVisibility::Unlisted]);
+    }
+
+    public function public(): static
+    {
+        return $this->state(fn () => ['visibility' => BuildVisibility::Public]);
+    }
 }

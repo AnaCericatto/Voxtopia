@@ -48,6 +48,8 @@ function EditBuild({
                 buildId={build.id}
                 version={version}
                 maxTitle={limits.title}
+                visibility={build.visibility}
+                allowCopy={build.allow_copy}
             />
 
             <div className="relative min-h-0 flex-1">

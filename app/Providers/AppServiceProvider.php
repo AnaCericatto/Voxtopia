@@ -30,6 +30,13 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(30)->by((string) $user->id);
         });
+
+        RateLimiter::for('build-sharing', function (Request $request): Limit {
+            /** @var User $user */
+            $user = $request->user();
+
+            return Limit::perMinute(20)->by((string) $user->id);
+        });
     }
 
     /**
