@@ -68,6 +68,15 @@ export function keyInput(
     };
 }
 
+/** The value, or a clear failure when a test expected it to exist. */
+export function must<T>(value: T | null | undefined, what = 'value'): T {
+    if (value === null || value === undefined) {
+        throw new Error(`Expected the ${what} to exist.`);
+    }
+
+    return value;
+}
+
 type Setup = {
     size?: BuildSize;
     palette?: PieceDescriptor[];

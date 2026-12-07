@@ -14,7 +14,7 @@ export function countByStep(
 
     for (const block of blocks.values()) {
         if (block.step >= 0 && block.step < stepCount) {
-            counts[block.step]++;
+            counts[block.step] = (counts[block.step] ?? 0) + 1;
         }
     }
 

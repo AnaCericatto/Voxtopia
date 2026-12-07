@@ -17,6 +17,10 @@ export function useElementSize(
         }
 
         const observer = new ResizeObserver(([entry]) => {
+            if (entry === undefined) {
+                return;
+            }
+
             setSize({
                 width: entry.contentRect.width,
                 height: entry.contentRect.height,

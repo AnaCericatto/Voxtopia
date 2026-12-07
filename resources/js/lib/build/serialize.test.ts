@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { BuildSize } from '@/types';
+import type { BlockTuple, BuildSize } from '@/types';
 import vectors from '../../../../tests/fixtures/build-validation.json';
 import { BuildFormatError, deserialize, serialize } from './serialize';
 import { cellKey } from './state';
 import type { EditorBuild } from './state';
-import { piece } from './test-helpers';
+import { must, piece } from './test-helpers';
 
 const limits = { width: 64, height: 32, depth: 64, blocks: 20000, palette: 32 };
 const palette = (...ids: string[]) => ids.map((id) => piece(0, { id }));
@@ -117,13 +117,13 @@ describe('serialize', () => {
         const build = load();
         const saved = serialize(build);
 
-        saved.data.blocks[0][0] = 3;
+        must(saved.data.blocks[0])[0] = 3;
         saved.data.size.w = 9;
-        saved.steps[0].title = 'Changed';
+        must(saved.steps[0]).title = 'Changed';
 
         expect(build.blocks.get(cellKey(build.size, 0, 0, 0))?.x).toBe(0);
         expect(build.size.w).toBe(4);
-        expect(build.steps[0].title).toBe('Walls');
+        expect(build.steps[0]?.title).toBe('Walls');
     });
 
     it('round-trips an empty build', () => {
@@ -134,7 +134,7 @@ describe('serialize', () => {
             blocks: [],
         };
 
-        const build = deserialize(empty, [steps[0]], [], limits);
+        const build = deserialize(empty, steps.slice(0, 1), [], limits);
 
         expect(serialize(build).data).toEqual(empty);
     });
@@ -185,7 +185,7 @@ describe('round trip over the shared vectors', () => {
         const source = testCase.data as {
             size: BuildSize;
             palette: string[];
-            blocks: number[][];
+            blocks: BlockTuple[];
         };
         const stepList = Array.from({ length: testCase.steps }, (_, i) => ({
             title: `Step ${i + 1}`,
@@ -214,7 +214,7 @@ describe('round trip over the shared vectors', () => {
                 block[0],
                 block[1],
                 block[2],
-                used.indexOf(block[3] as number),
+                used.indexOf(block[3]),
                 block[4],
                 block[5],
             ]),

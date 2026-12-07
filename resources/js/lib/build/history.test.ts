@@ -9,7 +9,7 @@ import {
     record,
 } from './history';
 import type { CellChange, Command } from './history';
-import { block } from './test-helpers';
+import { block, must } from './test-helpers';
 
 function placed(key: number): CellChange {
     return { key, before: undefined, after: block(key, 0, 0) };
@@ -87,7 +87,7 @@ describe('record, popUndo and popRedo', () => {
 
         const undone = popUndo(history);
         expect(undone?.command).toBe(command);
-        history = undone!.history;
+        history = must(undone, 'undone command').history;
         expect(history.undo).toHaveLength(0);
         expect(history.redo).toHaveLength(1);
 
@@ -104,7 +104,7 @@ describe('record, popUndo and popRedo', () => {
 
     it('clears the redo list when something new happens', () => {
         let history = record(emptyHistory, [placed(1)]);
-        history = popUndo(history)!.history;
+        history = must(popUndo(history), 'undone command').history;
 
         history = record(history, [placed(2)]);
 
@@ -118,7 +118,7 @@ describe('record, popUndo and popRedo', () => {
             history = record(history, [placed(key)], 3);
         }
 
-        expect(history.undo.map((command) => command[0].key)).toEqual([
+        expect(history.undo.map((command) => must(command[0]).key)).toEqual([
             3, 4, 5,
         ]);
     });
