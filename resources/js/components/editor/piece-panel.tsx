@@ -41,7 +41,7 @@ export function PiecePanel({
     const inUse = useMemo(() => usedPieceCount(blocks), [blocks]);
 
     return (
-        <aside className="flex w-64 shrink-0 flex-col gap-3 border-l-2 border-foreground bg-card p-3">
+        <>
             <section>
                 <PanelHeading>Pieces</PanelHeading>
                 <p className="text-xs text-muted-foreground">
@@ -78,6 +78,6 @@ export function PiecePanel({
                     ))}
                 </div>
             </div>
-        </aside>
+        </>
     );
 }

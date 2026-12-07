@@ -15,6 +15,9 @@ import { cn } from '@/lib/utils';
 import { PlanCanvas } from './plan-canvas';
 import type { EditorView } from './view-switch';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { usePanelOpen } from '@/hooks/use-panel-open';
+import { CollapsiblePanel } from './collapsible-panel';
 
 type EditorWorkspaceProps = {
     store: EditorStore;
@@ -37,6 +40,27 @@ export function EditorWorkspace({
     const [painter] = useState(() => createPainter(store));
     const [status, setStatus] = useState('');
     const [view, setView] = useState<EditorView>('3d');
+
+    // Same width as Tailwind's `lg`: from here the panels push the canvas instead of covering it.
+    const largeScreen = useMediaQuery('(min-width: 1024px)');
+    const [toolsOpen, setToolsOpen] = usePanelOpen('tools', largeScreen);
+    const [piecesOpen, setPiecesOpen] = usePanelOpen('pieces', largeScreen);
+
+    // Two panels floating over a small screen would cover each other, so one at a time.
+    const changeTools = (open: boolean) => {
+        setToolsOpen(open);
+
+        if (open && !largeScreen) {
+            setPiecesOpen(false);
+        }
+    };
+    const changePieces = (open: boolean) => {
+        setPiecesOpen(open);
+
+        if (open && !largeScreen) {
+            setToolsOpen(false);
+        }
+    };
 
     useEditorShortcuts(store, canvasArea);
 
@@ -61,13 +85,21 @@ export function EditorWorkspace({
                 onViewChange={setView}
             />
 
-            <div className="flex min-h-0 flex-1">
-                <aside className="flex w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r-2 border-foreground bg-card p-3">
+            <div className="relative flex min-h-0 flex-1">
+                <CollapsiblePanel
+                    id="tools-panel"
+                    label="Tools"
+                    side="left"
+                    open={toolsOpen}
+                    onOpenChange={changeTools}
+                    largeScreen={largeScreen}
+                    className="gap-6 overflow-y-auto"
+                >
                     <ToolPanel store={store} />
                     <BrushPanel store={store} />
                     <LayerPanel store={store} />
                     <StepsPanel store={store} limits={limits} />
-                </aside>
+                </CollapsiblePanel>
 
                 <main
                     ref={canvasArea}
@@ -112,12 +144,22 @@ export function EditorWorkspace({
                     </div>
                 </main>
 
-                <PiecePanel
-                    store={store}
-                    pieces={pieces}
-                    maxPieces={limits.palette}
-                    onMessage={setStatus}
-                />
+                <CollapsiblePanel
+                    id="pieces-panel"
+                    label="Pieces"
+                    side="right"
+                    open={piecesOpen}
+                    onOpenChange={changePieces}
+                    largeScreen={largeScreen}
+                    className="gap-3"
+                >
+                    <PiecePanel
+                        store={store}
+                        pieces={pieces}
+                        maxPieces={limits.palette}
+                        onMessage={setStatus}
+                    />
+                </CollapsiblePanel>
             </div>
         </div>
     );
