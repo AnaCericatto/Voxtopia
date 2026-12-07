@@ -4,6 +4,7 @@ import type { Hover } from './picking';
 import { cellKey } from './state';
 import type { Block } from './state';
 import { isStepShown } from './steps';
+import { usesBrush } from './tool';
 import type { Tool } from './tool';
 
 /**
@@ -74,7 +75,9 @@ export function panBy(view: PlanView, dx: number, dy: number): PlanView {
 /**
  * What the cursor shows over a cell of the plan, like `resolveHover` does in 3D.
  * Everything happens on the current layer. The place tool can point at any cell (a
- * ghost); the other tools only point at cells that have a block (an outline).
+ * ghost). The tools that work on an area (remove, replace, assign step) can point at any
+ * cell too (an outline), because their brush box does not need a block under the
+ * mouse. Rotate and pick only point at cells that have a block (an outline).
  */
 export function planHover(
     cell: { x: number; z: number } | null,
@@ -92,6 +95,10 @@ export function planHover(
 
     if (tool === 'place') {
         return { cell: target, mode: 'ghost' };
+    }
+
+    if (usesBrush(tool)) {
+        return { cell: target, mode: 'outline' };
     }
 
     const block = blocks.get(cellKey(size, target.x, target.y, target.z));

@@ -143,9 +143,10 @@ function SceneContents({ store, hover, updateHover }: SceneContentsProps) {
     };
 
     const handlePlane = (event: ThreeEvent<PointerEvent>) => {
-        // Only the place tool uses empty cells. For the others, let the mouse
-        // fall through to the blocks under the plane.
-        if (tool !== 'place') {
+        // The tools that work on an area (place, remove, replace, assign step) point at
+        // the current layer, even over empty space. Rotate and pick need a block, so
+        // let the mouse fall through to the blocks under the plane.
+        if (!usesBrush(tool)) {
             return;
         }
 

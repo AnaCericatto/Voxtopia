@@ -7,7 +7,10 @@ export type Tool =
     | 'pick'
     | 'assign';
 
-/** Whether the tool works on a whole brush box and not on a single cell. */
+/**
+ * Whether the tool works on a whole brush box and not on a single cell. Such a tool does
+ * not need a block under the mouse, so its cursor can sit on an empty cell.
+ */
 export function usesBrush(tool: Tool): boolean {
     return (
         tool === 'place' ||
