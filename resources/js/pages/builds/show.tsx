@@ -7,6 +7,7 @@ import { ViewerBar } from '@/components/viewer/viewer-bar';
 import { ViewerPanel } from '@/components/viewer/viewer-panel';
 import { ViewerScene } from '@/components/viewer/viewer-scene';
 import { copyAction } from '@/lib/build/copy';
+import { likeAction } from '@/lib/build/likes';
 import { materialsOf, needsForStep } from '@/lib/build/materials';
 import { deserialize } from '@/lib/build/serialize';
 import type { EditorBuild } from '@/lib/build/state';
@@ -16,6 +17,7 @@ import type {
     Build,
     BuildAbilities,
     BuildAuthor,
+    BuildLikes,
     BuildLimits,
     BuildOrigin,
     PieceDescriptor,
@@ -32,6 +34,7 @@ type ShowBuildProps = {
     author: BuildAuthor;
     can: BuildAbilities;
     copiedFrom: BuildOrigin | null;
+    likes: BuildLikes;
 };
 
 type ViewerProps = {
@@ -41,6 +44,7 @@ type ViewerProps = {
     author: BuildAuthor;
     can: BuildAbilities;
     copiedFrom: BuildOrigin | null;
+    likes: BuildLikes;
 };
 
 function Viewer({
@@ -50,6 +54,7 @@ function Viewer({
     author,
     can,
     copiedFrom,
+    likes,
 }: ViewerProps) {
     const { auth } = usePage().props;
     const copy = copyAction({
@@ -57,6 +62,11 @@ function Viewer({
         canCopy: can.copy,
         signedIn: auth.user !== null,
         allowCopy: build.allow_copy,
+    });
+    const like = likeAction({
+        isPublic: build.visibility === 'public',
+        canLike: can.like,
+        signedIn: auth.user !== null,
     });
     const { steps, blocks, palette, size } = opened;
     const { position, playing, goTo, next, previous, togglePlay } =
@@ -93,6 +103,8 @@ function Viewer({
                 can={can}
                 copiedFrom={copiedFrom}
                 copy={copy}
+                likes={likes}
+                like={like}
             />
 
             {/* Side by side on a wide screen; the panel goes under the 3D view on a phone. */}
@@ -141,6 +153,7 @@ function ShowBuild({
     author,
     can,
     copiedFrom,
+    likes,
 }: ShowBuildProps) {
     // The data is checked with the same rules as the server before anything is drawn.
     const [opened] = useState(() => {
@@ -163,7 +176,7 @@ function ShowBuild({
                     This build cannot be opened
                 </h1>
                 <p className="text-muted-foreground">{opened.error}</p>
-                <BuildOpenError message={opened.error} />;
+                <BuildOpenError message={opened.error} />
             </div>
         );
     }
@@ -176,6 +189,7 @@ function ShowBuild({
             author={author}
             can={can}
             copiedFrom={copiedFrom}
+            likes={likes}
         />
     );
 }

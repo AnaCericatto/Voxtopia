@@ -23,6 +23,7 @@ class BuildSummaryResource extends JsonResource
             'title' => $this->title,
             'visibility' => $this->visibility->value,
             'block_count' => $this->block_count,
+            'likes_count' => $this->likes_count,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

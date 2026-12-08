@@ -110,3 +110,24 @@ it('lets the owner copy, and others only a visible build that allows copies', fu
     'other, public, copies off' => ['public', false, 'other', false, null],
     'other, private, copies on' => ['private', true, 'other', false, 404],
 ]);
+
+it('lets others like a public build, and nobody like their own or one that is not public', function (string $visibility, string $who, bool $allowed, ?int $status) {
+    $owner = User::factory()->create();
+    $build = Build::factory()->for($owner, 'owner')->create(['visibility' => $visibility]);
+
+    $user = $who === 'owner' ? $owner : User::factory()->create();
+
+    $response = Gate::forUser($user)->inspect('like', $build);
+
+    expect($response->allowed())->toBe($allowed)->and($response->status())->toBe($status);
+})->with([
+    'other, public' => ['public', 'other', true, null],
+    'owner, public' => ['public', 'owner', false, null],
+    'other, unlisted' => ['unlisted', 'other', false, 404],
+    'other, private' => ['private', 'other', false, 404],
+    'owner, private' => ['private', 'owner', false, 404],
+]);
+
+it('never lets a guest like', function () {
+    expect(Gate::allows('like', Build::factory()->public()->create()))->toBeFalse();
+});

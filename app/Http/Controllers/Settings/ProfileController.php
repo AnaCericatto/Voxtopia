@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Builds\RemoveUserLikes;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -51,12 +52,15 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, RemoveUserLikes $removeUserLikes): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         Auth::logout();
+
+        // The likes go with the user, and the counters of the builds they liked must follow.
+        $removeUserLikes->handle($user);
 
         $user->delete();
 

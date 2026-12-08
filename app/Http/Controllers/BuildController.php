@@ -37,7 +37,7 @@ class BuildController extends Controller
 
         // Not the `data` column: it can weigh half a megabyte per build.
         $builds = $user->builds()
-            ->select(['id', 'user_id', 'title', 'visibility', 'block_count', 'created_at', 'updated_at'])
+            ->select(['id', 'user_id', 'title', 'visibility', 'block_count', 'likes_count', 'created_at', 'updated_at'])
             ->latest()
             ->orderByDesc('id')
             ->get();
@@ -99,7 +99,7 @@ class BuildController extends Controller
      * `can.edit` tells the page whether to show the Edit button: only the owner edits.
      * The real guard is still the policy on the edit and update routes.
      */
-    public function show(Build $build): Response
+    public function show(Request $request, Build $build): Response
     {
         Gate::authorize('view', $build);
 
@@ -112,6 +112,7 @@ class BuildController extends Controller
         // Where it was copied from, but only when the original is still there and this
         // person may see it. The copy keeps working when the original goes private or is deleted.
         $origin = $build->forkedFrom;
+        $viewer = $request->user();
         $originAuthor = $origin !== null && Gate::allows('view', $origin) ? $this->author($origin) : null;
 
         return Inertia::render('builds/show', [
@@ -120,9 +121,14 @@ class BuildController extends Controller
             'copiedFrom' => $origin !== null && $originAuthor !== null
                 ? ['id' => $origin->id, 'title' => $origin->title, 'author' => $originAuthor]
                 : null,
+            'likes' => fn (): array => [
+                'count' => $build->likes_count,
+                'liked' => $viewer !== null && $build->likers()->whereKey($viewer->id)->exists(),
+            ],
             'can' => [
                 'edit' => Gate::allows('update', $build),
                 'copy' => Gate::allows('copy', $build),
+                'like' => Gate::allows('like', $build),
             ],
             'palette' => PieceResource::collection($build->palettePieces()),
             'materials' => PieceResource::collection($build->pieces),

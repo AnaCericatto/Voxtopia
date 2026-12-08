@@ -4,9 +4,17 @@ import { Pencil } from 'lucide-react';
 import { BackToBuilds } from '@/components/builds/back-to-builds';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/viewer/copy-button';
+import { LikeButton } from '@/components/viewer/like-button';
 import type { CopyAction } from '@/lib/build/copy';
+import type { LikeAction } from '@/lib/build/likes';
 import { edit, show } from '@/routes/builds';
-import type { Build, BuildAbilities, BuildAuthor, BuildOrigin } from '@/types';
+import type {
+    Build,
+    BuildAbilities,
+    BuildAuthor,
+    BuildOrigin,
+    BuildLikes,
+} from '@/types';
 
 type ViewerBarProps = {
     build: Build;
@@ -14,6 +22,8 @@ type ViewerBarProps = {
     can: BuildAbilities;
     copiedFrom: BuildOrigin | null;
     copy: CopyAction;
+    likes: BuildLikes;
+    like: LikeAction;
 };
 
 /**
@@ -27,6 +37,8 @@ export function ViewerBar({
     can,
     copiedFrom,
     copy,
+    likes,
+    like,
 }: ViewerBarProps) {
     return (
         <div className="flex items-center gap-3 border-b-2 border-foreground bg-card px-3 py-2">
@@ -50,6 +62,10 @@ export function ViewerBar({
                     )}
                 </p>
             </div>
+
+            {like !== null && (
+                <LikeButton action={like} buildId={build.id} likes={likes} />
+            )}
 
             {copy !== null && <CopyButton action={copy} buildId={build.id} />}
 
