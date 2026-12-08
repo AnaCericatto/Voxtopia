@@ -79,6 +79,14 @@ export type BuildAbilities = {
     edit: boolean;
     /** The owner always; others when the build allows copies. */
     copy: boolean;
+    /** Public builds, and not your own. */
+    like: boolean;
+};
+
+/** How many people liked the build, and whether you did. Asked for again on its own after a like. */
+export type BuildLikes = {
+    count: number;
+    liked: boolean;
 };
 
 /** The build a copy was made from, when the person looking may still see it. */
@@ -89,7 +97,9 @@ export type BuildOrigin = {
 };
 
 /** A row of "My builds" (BuildSummaryResource): no data, no steps. */
-export type BuildSummary = Omit<Build, 'data' | 'steps' | 'allow_copy'>;
+export type BuildSummary = Omit<Build, 'data' | 'steps' | 'allow_copy'> & {
+    likes_count: number;
+};
 
 /** What the editor sends to save a build (PUT /builds/{build}). */
 export type SaveBuildPayload = {
