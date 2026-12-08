@@ -14,6 +14,7 @@ import type { Hover } from '@/lib/build/picking';
 import { cn } from '@/lib/utils';
 import { PlanCanvas } from './plan-canvas';
 import type { EditorView } from './view-switch';
+import { ClientOnly, SceneFallback } from '@/components/client-only';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { usePanelOpen } from '@/hooks/use-panel-open';
@@ -115,12 +116,14 @@ export function EditorWorkspace({
                                         'border-r-2 border-foreground',
                                 )}
                             >
-                                <Scene
-                                    store={store}
-                                    onStrokeStart={strokeStart}
-                                    onStrokeMove={strokeMove}
-                                    onStrokeEnd={strokeEnd}
-                                />
+                                <ClientOnly fallback={<SceneFallback />}>
+                                    <Scene
+                                        store={store}
+                                        onStrokeStart={strokeStart}
+                                        onStrokeMove={strokeMove}
+                                        onStrokeEnd={strokeEnd}
+                                    />
+                                </ClientOnly>
                             </div>
                         )}
 
