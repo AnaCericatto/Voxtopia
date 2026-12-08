@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { cellKey, insideGrid, nextRotation } from './state';
+import { cellKey, insideGrid, nextRotation } from '../state';
 
 const size = { w: 4, h: 3, d: 5 };
 

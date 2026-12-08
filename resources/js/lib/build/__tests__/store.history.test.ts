@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { cellKey } from './state';
+import { cellKey } from '../state';
 import { makeStore } from './test-helpers';
 
 describe('layer', () => {

@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { BlockTuple, Rotation } from '@/types';
 
-import vectors from '../../../../tests/fixtures/build-validation.json';
-import { deserialize, serialize } from './serialize';
-import { cellKey } from './state';
-import type { EditorBuild } from './state';
-import { createEditorStore } from './store';
+import vectors from '../../../../../tests/fixtures/build-validation.json';
+import { deserialize, serialize } from '../serialize';
+import { cellKey } from '../state';
+import type { EditorBuild } from '../state';
+import { createEditorStore } from '../store';
 import { makeStore, must, piece } from './test-helpers';
-import { validateBuildData } from './validate';
+import { validateBuildData } from '../validate';
 
 /** A small, repeatable random number generator, so a failing run can be repeated. */
 function seeded(seed: number) {

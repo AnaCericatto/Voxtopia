@@ -1,10 +1,10 @@
 import type { BuildSize, PieceDescriptor } from '@/types';
 
-import type { KeyInput } from './keys';
-import { cellKey } from './state';
-import type { Block, EditorBuild } from './state';
-import { createEditorStore } from './store';
-import type { EditorLimits } from './store';
+import type { KeyInput } from '../keys';
+import { cellKey } from '../state';
+import type { Block, EditorBuild } from '../state';
+import { createEditorStore } from '../store';
+import type { EditorLimits } from '../store';
 
 const defaultLimits: EditorLimits = {
     width: 64,

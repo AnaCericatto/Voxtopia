@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { hasCommandKey } from './keys';
+import { hasCommandKey } from '../keys';
 import { keyInput } from './test-helpers';
 
 describe('hasCommandKey', () => {

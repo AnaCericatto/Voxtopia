@@ -7,7 +7,7 @@ import {
     previousPosition,
     stepAtPosition,
     viewerKey,
-} from './viewer';
+} from '../viewer';
 
 describe('positions', () => {
     it('shows the finished build at position 0 and step p - 1 after that', () => {

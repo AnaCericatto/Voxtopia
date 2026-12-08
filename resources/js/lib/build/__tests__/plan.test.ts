@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { createPainter } from './paint';
+import { createPainter } from '../paint';
 import {
     MAX_SCALE,
     MIN_SCALE,
@@ -10,7 +10,7 @@ import {
     planBlocks,
     planHover,
     zoomAt,
-} from './plan';
+} from '../plan';
 import { makeStore, must } from './test-helpers';
 
 const size = { w: 10, h: 4, d: 6 };

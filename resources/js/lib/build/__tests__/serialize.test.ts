@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { BlockTuple, BuildSize } from '@/types';
-import vectors from '../../../../tests/fixtures/build-validation.json';
-import { BuildFormatError, deserialize, serialize } from './serialize';
-import { cellKey } from './state';
-import type { EditorBuild } from './state';
+import vectors from '../../../../../tests/fixtures/build-validation.json';
+import { BuildFormatError, deserialize, serialize } from '../serialize';
+import { cellKey } from '../state';
+import type { EditorBuild } from '../state';
 import { must, piece } from './test-helpers';
 
 const limits = { width: 64, height: 32, depth: 64, blocks: 20000, palette: 32 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { materialsOf, needsForStep, sortByCount } from './materials';
+import { materialsOf, needsForStep, sortByCount } from '../materials';
 import { blockEntry, piece } from './test-helpers';
 
 describe('needsForStep', () => {

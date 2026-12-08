@@ -7,9 +7,9 @@ import {
     planReplace,
     planRotate,
     shownBlockAt,
-} from './edits';
-import type { Block, EditorBuild } from './state';
-import { cellKey } from './state';
+} from '../edits';
+import type { Block, EditorBuild } from '../state';
+import { cellKey } from '../state';
 import { block, piece } from './test-helpers';
 
 const size = { w: 4, h: 3, d: 4 };

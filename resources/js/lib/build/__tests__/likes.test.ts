@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { likeAction, optimisticLike } from './likes';
+import { likeAction, optimisticLike } from '../likes';
 
 const base = { isPublic: true, canLike: false, signedIn: true };
 

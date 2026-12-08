@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { BuildDataError } from '@/types';
 
-import vectors from '../../../../tests/fixtures/build-validation.json';
-import { validateBuildData } from './validate';
+import vectors from '../../../../../tests/fixtures/build-validation.json';
+import { validateBuildData } from '../validate';
 
 type VectorCase = {
     name: string;

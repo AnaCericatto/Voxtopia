@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { copyAction } from './copy';
+import { copyAction } from '../copy';
 
 const base = {
     isOwner: false,

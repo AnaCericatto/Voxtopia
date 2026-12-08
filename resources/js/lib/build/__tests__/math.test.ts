@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { clamp } from './math';
+import { clamp } from '../math';
 
 describe('clamp', () => {
     it('keeps a number that is already between the limits', () => {

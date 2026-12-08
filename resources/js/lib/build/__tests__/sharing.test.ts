@@ -6,7 +6,7 @@ import {
     sharingMessage,
     visibilityLabel,
     visibilityOptions,
-} from './sharing';
+} from '../sharing';
 
 describe('visibilityOptions', () => {
     it('offers every visibility once, in the same order as the server enum', () => {
