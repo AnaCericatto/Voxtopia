@@ -42,6 +42,7 @@ class UserProfileController extends Controller
                 'name' => $user->name,
                 'username' => $user->username,
                 'bio' => $user->bio,
+                'avatar_url' => $user->avatarUrl(),
                 'member_since' => $user->created_at,
             ],
             'stats' => [

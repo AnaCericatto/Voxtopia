@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { AvatarUpload } from '@/components/avatar/avatar-upload';
 import DeleteUser from '@/components/delete-user';
 import { FormField } from '@/components/form-field';
 import Heading from '@/components/heading';
@@ -31,6 +32,15 @@ export default function Profile({
             <h1 className="sr-only">Profile settings</h1>
 
             <div className="space-y-6">
+                <div className="space-y-6">
+                    <Heading
+                        variant="small"
+                        title="Photo"
+                        description="Shown on your public page and in the menu"
+                    />
+
+                    <AvatarUpload user={user} />
+                </div>
                 <Heading
                     variant="small"
                     title="Profile"

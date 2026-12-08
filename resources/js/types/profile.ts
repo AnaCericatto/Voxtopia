@@ -3,6 +3,7 @@ export type Profile = {
     name: string;
     username: string;
     bio: string | null;
+    avatar_url: string | null;
     /** When the account was made, as an ISO date. */
     member_since: string;
 };
