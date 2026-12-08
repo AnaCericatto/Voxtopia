@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
 /**
- * Only the title is user-editable. user_id, visibility, allow_copy, data and block_count are written
+ * Only the title is user-editable. user_id, visibility, allow_copy, data, block_count and forked_from_id are written
  * by actions, never by mass assignment.
  *
  * @phpstan-type BuildData array{
@@ -37,6 +37,7 @@ use Illuminate\Support\Collection;
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property CarbonInterface|null $deleted_at
+ * @property string|null $forked_from_id
  */
 #[Fillable(['title'])]
 class Build extends Model
@@ -59,6 +60,17 @@ class Build extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * The build this one was copied from. Null when it was made from scratch, and also when
+     * the original was deleted (a soft-deleted build is not found).
+     *
+     * @return BelongsTo<Build, $this>
+     */
+    public function forkedFrom(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'forked_from_id');
     }
 
     /** @return HasMany<BuildStep, $this> */

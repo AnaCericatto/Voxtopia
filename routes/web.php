@@ -22,6 +22,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware(['throttle:build-saves', 'limit.size'])
         ->name('builds.update');
 
+    Route::post('builds/{build}/copy', [BuildController::class, 'copy'])
+        ->middleware('throttle:build-copies')
+        ->name('builds.copy');
+
+    // Where "Log in to copy" points. A guest is sent to the login page, which brings the person
+    // back here, and from here to the build. It changes nothing, so a GET is fine.
+    Route::get('builds/{build}/copy', [BuildController::class, 'startCopy'])
+        ->name('builds.copy.start');
+
     Route::patch('builds/{build}/sharing', [BuildController::class, 'updateSharing'])
         ->middleware('throttle:build-sharing')
         ->name('builds.sharing.update');

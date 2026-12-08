@@ -3,6 +3,7 @@
 namespace App\Actions\Builds;
 
 use App\Models\Build;
+use App\Support\Builds\BuildMaterials;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -11,9 +12,6 @@ use Illuminate\Validation\ValidationException;
  */
 final class SaveBuild
 {
-    /** Where a block keeps its palette index: [x, y, z, paletteIndex, rotation, step]. */
-    private const PALETTE_INDEX = 3;
-
     /**
      * Saves the whole build in one transaction: title, data, block count, steps and the
      * derived materials list. The data must already be validated (ValidBuildData).
@@ -45,7 +43,7 @@ final class SaveBuild
 
             $this->replaceSteps($build, $steps);
 
-            $build->pieces()->sync($this->materials($clean));
+            $build->pieces()->sync(BuildMaterials::of($clean));
 
             return $build;
         });
@@ -97,22 +95,5 @@ final class SaveBuild
             $steps,
             array_keys($steps),
         ));
-    }
-
-    /**
-     * How many blocks use each piece: [pieceId => ['count' => n]]. Unused palette entries are left out.
-     *
-     * @param  BuildData  $clean
-     * @return array<string, array{count: int}>
-     */
-    private function materials(array $clean): array
-    {
-        $materials = [];
-
-        foreach (array_count_values(array_column($clean['blocks'], self::PALETTE_INDEX)) as $paletteIndex => $count) {
-            $materials[$clean['palette'][$paletteIndex]] = ['count' => $count];
-        }
-
-        return $materials;
     }
 }

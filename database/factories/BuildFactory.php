@@ -42,4 +42,9 @@ class BuildFactory extends Factory
     {
         return $this->state(fn () => ['visibility' => BuildVisibility::Public]);
     }
+
+    public function copyable(): static
+    {
+        return $this->state(fn () => ['allow_copy' => true]);
+    }
 }

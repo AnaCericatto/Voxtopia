@@ -38,6 +38,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($user instanceof User ? (string) $user->id : ($request->ip() ?? 'unknown'));
         });
 
+        RateLimiter::for('build-copies', function (Request $request): Limit {
+            /** @var User $user */
+            $user = $request->user();
+
+            return Limit::perMinute(10)->by((string) $user->id);
+        });
+
         RateLimiter::for('build-sharing', function (Request $request): Limit {
             /** @var User $user */
             $user = $request->user();

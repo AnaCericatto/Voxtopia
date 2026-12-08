@@ -5,6 +5,8 @@ return [
     'default_step_title' => 'Step :number',
     'conflict' => 'This build was saved somewhere else (another tab or device) since you opened it. Nothing was overwritten. Reload the page to get the latest version.',
     'share_empty' => 'An empty build cannot be shared. Add at least one block and save the build first.',
+    'copy_title' => 'Copy of :title',
+    'copy_not_allowed' => 'The owner of this build does not allow copies.',
 
     'errors' => [
         'data_invalid' => 'The build data is not in the expected format.',
