@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { blockEntry } from './test-helpers';
-import { visibleBlocksByPiece } from './visible';
+import { visibleBlocksByPiece } from '../visible';
 
 describe('visibleBlocksByPiece', () => {
     const blocks = new Map([

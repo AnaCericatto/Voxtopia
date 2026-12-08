@@ -5,7 +5,7 @@ import {
     isSaveShortcut,
     shortcutFor,
     wheelStep,
-} from './shortcuts';
+} from '../shortcuts';
 import { keyInput, makeStore } from './test-helpers';
 
 describe('shortcutFor', () => {

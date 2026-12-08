@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { createPainter, describeStroke } from './paint';
-import type { PaintTotals } from './paint';
-import type { Hover } from './picking';
+import { createPainter, describeStroke } from '../paint';
+import type { PaintTotals } from '../paint';
+import type { Hover } from '../picking';
 import { makeStore, must } from './test-helpers';
 
 const at = (

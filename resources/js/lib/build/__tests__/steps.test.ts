@@ -5,7 +5,7 @@ import {
     lastShownStep,
     removeStep,
     stepAfterRemoving,
-} from './steps';
+} from '../steps';
 import { blockEntry } from './test-helpers';
 
 describe('countByStep', () => {

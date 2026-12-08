@@ -7,8 +7,8 @@ import {
     popRedo,
     popUndo,
     record,
-} from './history';
-import type { CellChange, Command } from './history';
+} from '../history';
+import type { CellChange, Command } from '../history';
 import { block, must } from './test-helpers';
 
 function placed(key: number): CellChange {

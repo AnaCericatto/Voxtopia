@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { gridLines } from './grid';
+import { gridLines } from '../grid';
 
 describe('gridLines', () => {
     it('has one line for each grid line in both directions', () => {

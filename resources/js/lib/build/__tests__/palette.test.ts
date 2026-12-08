@@ -4,8 +4,8 @@ import {
     pieceColor,
     pruneUnused,
     usedPieceCount,
-} from './palette';
-import type { Block } from './state';
+} from '../palette';
+import type { Block } from '../state';
 import { piece } from './test-helpers';
 
 const blocksOf = (...pieces: number[]) =>

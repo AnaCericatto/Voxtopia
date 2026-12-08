@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { brushCells, brushExtent } from './brush';
+import { brushCells, brushExtent } from '../brush';
 
 const size = { w: 6, h: 5, d: 6 };
 

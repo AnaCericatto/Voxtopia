@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { frameBlocks } from './camera';
+import { frameBlocks } from '../camera';
 import { blockEntry } from './test-helpers';
 
 describe('frameBlocks', () => {

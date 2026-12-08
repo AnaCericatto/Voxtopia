@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { axisNormal, floorCell, resolveHover, sameHover } from './picking';
-import type { Hit, Hover } from './picking';
+import { axisNormal, floorCell, resolveHover, sameHover } from '../picking';
+import type { Hit, Hover } from '../picking';
 
 const size = { w: 6, h: 5, d: 6 };
 
