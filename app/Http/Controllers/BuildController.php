@@ -91,6 +91,8 @@ class BuildController extends Controller
     /** The way back after "Log in to copy": the build's page, where the person presses Copy. */
     public function startCopy(Build $build): RedirectResponse
     {
+        Gate::authorize('view', $build);
+
         return to_route('builds.show', $build);
     }
 

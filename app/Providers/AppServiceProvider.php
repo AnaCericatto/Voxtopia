@@ -55,6 +55,22 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('build-writes', function (Request $request): Limit {
+            /** @var User $user */
+            $user = $request->user();
+
+            return Limit::perMinute(30)->by((string) $user->id);
+        });
+
+        RateLimiter::for('account-writes', function (Request $request): Limit {
+            /** @var User $user */
+            $user = $request->user();
+
+            return Limit::perMinute(10)->by((string) $user->id);
+        });
+
+        RateLimiter::for('auth-pages', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip() ?? 'unknown'));
+
         RateLimiter::for('build-copies', function (Request $request): Limit {
             /** @var User $user */
             $user = $request->user();

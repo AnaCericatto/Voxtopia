@@ -43,6 +43,8 @@ class BuildLikeController extends Controller
     /** The way back after "Log in to like": the build's page, where the person presses Like. */
     public function start(Build $build): RedirectResponse
     {
+        Gate::authorize('view', $build);
+
         return to_route('builds.show', $build);
     }
 }

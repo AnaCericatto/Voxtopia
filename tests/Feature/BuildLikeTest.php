@@ -7,12 +7,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
-/** How many rows `likes` has for the build. */
-function likeRows(Build $build): int
-{
-    return DB::table('likes')->where('build_id', $build->id)->count();
-}
-
 // --- liking ---
 
 it('likes a public build', function () {
@@ -277,4 +271,14 @@ it('does not carry the likes over to a copy', function () {
     $this->actingAs($me)->post(route('builds.copy', $source));
 
     expect($me->builds()->firstOrFail()->likes_count)->toBe(0);
+});
+
+it('does not confirm that a private build exists through the way back after login', function () {
+    $private = sharedBuild(User::factory()->create(), 'private');
+    $missing = Build::factory()->make(['id' => '01aaaaaaaaaaaaaaaaaaaaaaaa']);
+
+    $me = $this->actingAs(User::factory()->create());
+
+    $me->get(route('builds.like.start', $private))->assertNotFound();
+    $me->get(route('builds.like.start', $missing))->assertNotFound();
 });

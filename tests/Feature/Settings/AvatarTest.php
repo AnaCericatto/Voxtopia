@@ -9,12 +9,6 @@ beforeEach(function () {
     Storage::fake('public');
 });
 
-/** The stored files, as paths on the fake disk. */
-function storedAvatars(): array
-{
-    return Storage::disk('public')->allFiles('avatars');
-}
-
 // --- uploading ---
 
 it('stores a square 256 pixel WebP, whatever was uploaded', function (string $name, int $width, int $height) {

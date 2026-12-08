@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Avatars;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,6 +44,8 @@ class SecurityHeaders
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             // Nothing here needs the camera, microphone or location.
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
+            // Pages from other sites that we open (or that open us) get no link to this window.
+            'Cross-Origin-Opener-Policy' => 'same-origin',
             'Content-Security-Policy' => $this->contentSecurityPolicy(),
         ];
 
@@ -74,8 +77,8 @@ class SecurityHeaders
             // 'unsafe-inline' is needed for the small theme script in the page template.
             "script-src 'self' 'unsafe-inline'".$vite,
             "style-src 'self' 'unsafe-inline'".$vite,
-            // data: and blob: for the textures the 3D view draws in the browser.
-            "img-src 'self' data: blob:",
+            // The avatar photos too, from wherever the avatar disk serves them (a CDN or bucket later).
+            "img-src 'self' data: blob:".$this->avatarOrigin(),
             "font-src 'self' data:".$vite,
             "connect-src 'self'".$vite.$viteSocket,
             "worker-src 'self' blob:",
@@ -86,5 +89,22 @@ class SecurityHeaders
         ];
 
         return implode('; ', $rules);
+    }
+
+    /**
+     * The address (scheme, host and port) that profile photos are served from, with a space in
+     * front, or nothing when the disk gives a path on this site. Without it, the browser would
+     * refuse the photos as soon as they live on another address (a bucket, or APP_URL that
+     * differs from the address in the browser).
+     */
+    private function avatarOrigin(): string
+    {
+        $parts = parse_url(Avatars::disk()->url('avatars/example.webp'));
+
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
+            return '';
+        }
+
+        return ' '.$parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 }
