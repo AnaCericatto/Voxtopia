@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BuildController;
+use App\Http\Controllers\BuildLikeController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -30,6 +31,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // back here, and from here to the build. It changes nothing, so a GET is fine.
     Route::get('builds/{build}/copy', [BuildController::class, 'startCopy'])
         ->name('builds.copy.start');
+
+    // Like and unlike say what the end result is (PUT and DELETE), so repeating one is harmless.
+    Route::put('builds/{build}/like', [BuildLikeController::class, 'update'])
+        ->middleware('throttle:build-likes')
+        ->name('builds.like.update');
+    Route::delete('builds/{build}/like', [BuildLikeController::class, 'destroy'])
+        ->middleware('throttle:build-likes')
+        ->name('builds.like.destroy');
+
+    // Where "Log in to like" points: the same idea as the copy one. Changes nothing.
+    Route::get('builds/{build}/like', [BuildLikeController::class, 'start'])
+        ->name('builds.like.start');
 
     Route::patch('builds/{build}/sharing', [BuildController::class, 'updateSharing'])
         ->middleware('throttle:build-sharing')

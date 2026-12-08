@@ -7,6 +7,7 @@ return [
     'share_empty' => 'An empty build cannot be shared. Add at least one block and save the build first.',
     'copy_title' => 'Copy of :title',
     'copy_not_allowed' => 'The owner of this build does not allow copies.',
+    'like_own' => 'You cannot like your own build.',
 
     'errors' => [
         'data_invalid' => 'The build data is not in the expected format.',

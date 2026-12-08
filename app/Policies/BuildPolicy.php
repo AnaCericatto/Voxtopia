@@ -60,6 +60,19 @@ class BuildPolicy
         return $build->allow_copy ? Response::allow() : Response::deny(__('builds.copy_not_allowed'));
     }
 
+    /**
+     * Liking: only public builds, and not your own. Anything that is not public answers 404, as
+     * everywhere, so an unlisted or private build is never confirmed to a stranger.
+     */
+    public function like(User $user, Build $build): Response
+    {
+        if ($build->visibility !== BuildVisibility::Public) {
+            return Response::denyAsNotFound();
+        }
+
+        return $build->user_id === $user->id ? Response::deny(__('builds.like_own')) : Response::allow();
+    }
+
     // Someone else's private build answers 404, so nobody learns that it exists.
     private function ownerOnly(?User $user, Build $build): Response
     {

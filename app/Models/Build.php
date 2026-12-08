@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
 /**
- * Only the title is user-editable. user_id, visibility, allow_copy, data, block_count and forked_from_id are written
- * by actions, never by mass assignment.
+ * Only the title is user-editable. user_id, visibility, allow_copy, forked_from_id, data, block_count and likes_count are written by
+ * actions, never by mass assignment.
  *
  * @phpstan-type BuildData array{
  *     version: int,
@@ -33,6 +33,7 @@ use Illuminate\Support\Collection;
  * @property bool $allow_copy
  * @property BuildData $data
  * @property int $block_count
+ * @property int $likes_count
  * @property int $version
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
@@ -52,6 +53,7 @@ class Build extends Model
             'allow_copy' => 'boolean',
             'data' => 'array',
             'block_count' => 'integer',
+            'likes_count' => 'integer',
             'version' => 'integer',
         ];
     }
@@ -71,6 +73,17 @@ class Build extends Model
     public function forkedFrom(): BelongsTo
     {
         return $this->belongsTo(self::class, 'forked_from_id');
+    }
+
+    /**
+     * The people who liked this build. `likes_count` is the number of rows here: change
+     * both together with SetLike, never by hand.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function likers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'likes')->withPivot('created_at');
     }
 
     /** @return HasMany<BuildStep, $this> */
