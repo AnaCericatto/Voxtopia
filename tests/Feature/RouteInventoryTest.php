@@ -58,5 +58,15 @@ it('asks for a verified email wherever people make or upload things', function (
     'builds.sharing.update',
     'builds.like.update',
     'avatar.store',
+]);
+
+it('lets a person with an unverified email leave and change the password', function (string $name) {
+    $route = Route::getRoutes()->getByName($name);
+
+    expect($route)->not->toBeNull()
+        ->and(middlewareOf($route))->toContain('auth')->not->toContain('verified');
+})->with([
     'profile.destroy',
+    'user-password.update',
+    'security.edit',
 ]);

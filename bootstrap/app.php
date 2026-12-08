@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'limit.size' => LimitRequestSize::class,
             'noindex' => NoIndex::class,
         ]);
-
+        $middleware->authenticateSessions();
         $middleware->append(SecurityHeaders::class);
 
         $middleware->web(append: [
@@ -59,7 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return back()->withErrors(['request' => __($messages[$status])]);
             }
 
-            if (in_array($status, [403, 404, 500, 503], true) && ! ($status === 500 && config('app.debug'))) {
+            if (in_array($status, [403, 404, 429, 500, 503], true) && ! ($status === 500 && config('app.debug'))) {
                 return Inertia::render('error', ['status' => $status])
                     ->toResponse($request)
                     ->setStatusCode($status);

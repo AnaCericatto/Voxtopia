@@ -175,6 +175,18 @@ function profilePayload(array $overrides = []): array
 }
 
 /**
+ * The profile form as this user would save it without touching the email, so the password
+ * is not asked. Use `profilePayload` when the test is about changing the email.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function profilePayloadFor(User $user, array $overrides = []): array
+{
+    return profilePayload(array_merge(['email' => $user->email], $overrides));
+}
+
+/**
  * The fields of the registration form.
  *
  * @param  array<string, mixed>  $overrides

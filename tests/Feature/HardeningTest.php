@@ -93,3 +93,13 @@ it('limits how often one address can open the sign-up and login pages', function
     $this->get(route('register'))->assertTooManyRequests();
     $this->post(route('register.store'), registrationPayload())->assertTooManyRequests();
 });
+
+it('answers a 429 on a page with our own error page', function () {
+    Route::middleware('web')->get('/_test/slow', fn () => abort(429));
+
+    $this->get('/_test/slow')
+        ->assertStatus(429)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('error', false)
+            ->where('status', 429));
+});

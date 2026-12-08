@@ -89,3 +89,57 @@ test('correct password must be provided to update password', function () {
         ->assertSessionHasErrors('current_password')
         ->assertRedirect(route('security.edit'));
 });
+
+test('a person with an unverified email can open the security page and change the password', function () {
+    $this->withoutVite();
+
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('security.edit'))
+        ->assertOk();
+
+    $this->actingAs($user)
+        ->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+});
+
+test('changing the password keeps this device signed in', function () {
+    $this->withoutVite();
+
+    $user = User::factory()->create();
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+    $this->assertAuthenticatedAs($user);
+
+    $this->put(route('user-password.update'), [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertSessionHasNoErrors();
+
+    $this->get(route('profile.edit'))->assertOk();
+});
+
+test('a session that knows the old password is signed out when the password changes elsewhere', function () {
+    $this->withoutVite();
+
+    $user = User::factory()->create();
+
+    // This is "the other device": it signs in and opens a page, so its session holds the old password.
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+    $this->get(route('profile.edit'))->assertOk();
+
+    // Another device changes the password (or the person resets it by email).
+    $user->forceFill(['password' => 'changed-elsewhere'])->save();
+    $this->app['auth']->forgetGuards();
+
+    $this->get(route('profile.edit'))->assertRedirect(route('login'));
+});

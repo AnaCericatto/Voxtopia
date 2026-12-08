@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -10,7 +11,7 @@ use Illuminate\Support\Str;
 
 class ProfileUpdateRequest extends FormRequest
 {
-    use ProfileValidationRules;
+    use PasswordValidationRules, ProfileValidationRules;
 
     /**
      * Prepare the data for validation.
@@ -36,9 +37,17 @@ class ProfileUpdateRequest extends FormRequest
         /** @var User $user */
         $user = $this->user();
 
-        return [
+        $rules = [
             ...$this->profileRules($user->id),
             'bio' => $this->bioRules(),
         ];
+
+        // A new email address is the key to "forgot password", so changing it needs the password.
+        // Someone with a stolen session does not have it.
+        if (is_string($this->input('email')) && strcasecmp($this->input('email'), $user->email) !== 0) {
+            $rules['current_password'] = $this->currentPasswordRules();
+        }
+
+        return $rules;
     }
 }

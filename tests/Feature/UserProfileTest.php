@@ -171,3 +171,14 @@ it('shows the same page to its owner', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('builds', []));
 });
+
+it('answers 404 for a person who has not verified their email, except to that person', function () {
+    $user = ana();
+    $user->forceFill(['email_verified_at' => null])->save();
+
+    $this->get(route('users.show', 'ana'))->assertNotFound();
+
+    $this->actingAs(User::factory()->create())->get(route('users.show', 'ana'))->assertNotFound();
+
+    $this->actingAs($user)->get(route('users.show', 'ana'))->assertOk();
+});

@@ -22,6 +22,12 @@ class UserProfileController extends Controller
         // Usernames are stored in lowercase, so /u/ANA finds the same person as /u/ana.
         $user = User::query()->where('username', User::normalizeUsername($username))->firstOrFail();
 
+        // A profile exists once the email is verified, so fake sign-ups leave no public page.
+        // The person can still see their own while they wait.
+        if ($user->email_verified_at === null && $request->user()?->id !== $user->id) {
+            abort(404);
+        }
+
         // Anything but "liked" is the default, so a mistyped link still opens the page.
         $sort = $request->query('sort') === 'liked' ? 'liked' : 'newest';
 

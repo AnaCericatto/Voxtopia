@@ -1,4 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
+import PasswordInput from '@/components/password-input';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import { AvatarUpload } from '@/components/avatar/avatar-upload';
 import DeleteUser from '@/components/delete-user';
@@ -24,6 +26,9 @@ export default function Profile({
     bioMaxLength,
 }: Props) {
     const user = useAuthUser();
+    const [email, setEmail] = useState(user.email);
+    const emailChanged =
+        email.trim().toLowerCase() !== user.email.toLowerCase();
 
     return (
         <>
@@ -52,6 +57,7 @@ export default function Profile({
                     options={{
                         preserveScroll: true,
                     }}
+                    resetOnSuccess={['current_password']}
                     className="space-y-6"
                 >
                     {({ processing, errors }) => (
@@ -99,8 +105,26 @@ export default function Profile({
                                     required
                                     autoComplete="username"
                                     placeholder="Email address"
+                                    onChange={(event) =>
+                                        setEmail(event.target.value)
+                                    }
                                 />
                             </FormField>
+
+                            {(emailChanged || errors.current_password) && (
+                                <FormField
+                                    id="current_password"
+                                    label="Current password"
+                                    error={errors.current_password}
+                                >
+                                    <PasswordInput
+                                        id="current_password"
+                                        name="current_password"
+                                        autoComplete="current-password"
+                                        placeholder="Needed to change your email address"
+                                    />
+                                </FormField>
+                            )}
 
                             {mustVerifyEmail &&
                                 user.email_verified_at === null && (
