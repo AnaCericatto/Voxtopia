@@ -3,20 +3,31 @@ import { Pencil } from 'lucide-react';
 
 import { BackToBuilds } from '@/components/builds/back-to-builds';
 import { Button } from '@/components/ui/button';
-import { edit } from '@/routes/builds';
-import type { Build, BuildAbilities, BuildAuthor } from '@/types';
+import { CopyButton } from '@/components/viewer/copy-button';
+import type { CopyAction } from '@/lib/build/copy';
+import { edit, show } from '@/routes/builds';
+import type { Build, BuildAbilities, BuildAuthor, BuildOrigin } from '@/types';
 
 type ViewerBarProps = {
     build: Build;
     author: BuildAuthor;
     can: BuildAbilities;
+    copiedFrom: BuildOrigin | null;
+    copy: CopyAction;
 };
 
 /**
- * The bar above the viewer: the title and the author, and, for the owner only, the way
- * back to "My builds" and the way to edit. Guests and other people only look.
+ * The bar above the viewer: the title, the author and where a copy came from; a copy
+ * button when there is one to offer; and, for the owner only, the way back to "My builds"
+ * and the way to edit. Guests and other people only look (or copy).
  */
-export function ViewerBar({ build, author, can }: ViewerBarProps) {
+export function ViewerBar({
+    build,
+    author,
+    can,
+    copiedFrom,
+    copy,
+}: ViewerBarProps) {
     return (
         <div className="flex items-center gap-3 border-b-2 border-foreground bg-card px-3 py-2">
             {can.edit && <BackToBuilds />}
@@ -25,8 +36,22 @@ export function ViewerBar({ build, author, can }: ViewerBarProps) {
                 <h1 className="truncate font-semibold">{build.title}</h1>
                 <p className="truncate text-xs text-muted-foreground">
                     by {author.name} (@{author.username})
+                    {copiedFrom && (
+                        <>
+                            {' · '}Copied from{' '}
+                            <Link
+                                href={show(copiedFrom.id)}
+                                className="font-semibold underline"
+                            >
+                                {copiedFrom.title}
+                            </Link>{' '}
+                            by @{copiedFrom.author.username}
+                        </>
+                    )}
                 </p>
             </div>
+
+            {copy !== null && <CopyButton action={copy} buildId={build.id} />}
 
             {can.edit && (
                 <Button asChild variant="outline" size="sm">

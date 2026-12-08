@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Builds\ChangeSharing;
+use App\Actions\Builds\CopyBuild;
 use App\Actions\Builds\CreateBuild;
 use App\Actions\Builds\SaveBuild;
 use App\Enums\BuildVisibility;
@@ -65,6 +66,35 @@ class BuildController extends Controller
     }
 
     /**
+     * The public part of whoever made a build: never the email.
+     *
+     * @return array{name: string, username: string}|null
+     */
+    private function author(Build $build): ?array
+    {
+        $owner = $build->owner;
+
+        return $owner === null ? null : ['name' => $owner->name, 'username' => $owner->username];
+    }
+
+    /** "Copy" and "Duplicate": makes a private copy for the signed-in user, then opens it in the editor. */
+    public function copy(Request $request, Build $build, CopyBuild $copyBuild): RedirectResponse
+    {
+        Gate::authorize('copy', $build);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        return to_route('builds.edit', $copyBuild->handle($build, $user));
+    }
+
+    /** The way back after "Log in to copy": the build's page, where the person presses Copy. */
+    public function startCopy(Build $build): RedirectResponse
+    {
+        return to_route('builds.show', $build);
+    }
+
+    /**
      * The viewer: read-only, with the materials list. Open to guests too (see the route).
      * `can.edit` tells the page whether to show the Edit button: only the owner edits.
      * The real guard is still the policy on the edit and update routes.
@@ -73,24 +103,27 @@ class BuildController extends Controller
     {
         Gate::authorize('view', $build);
 
-        $build->load(['steps', 'pieces', 'owner']);
+        $build->load(['steps', 'pieces', 'owner', 'forkedFrom.owner']);
 
         // A build always has an author (user_id is required and builds go with their user),
         // but the relation type allows null, so a missing one counts as a missing build.
-        $owner = $build->owner;
+        $author = $this->author($build) ?? abort(404);
 
-        if ($owner === null) {
-            abort(404);
-        }
+        // Where it was copied from, but only when the original is still there and this
+        // person may see it. The copy keeps working when the original goes private or is deleted.
+        $origin = $build->forkedFrom;
+        $originAuthor = $origin !== null && Gate::allows('view', $origin) ? $this->author($origin) : null;
 
         return Inertia::render('builds/show', [
             'build' => new BuildResource($build),
-            // Only the public part of the author: never the email.
-            'author' => [
-                'name' => $owner->name,
-                'username' => $owner->username,
+            'author' => $author,
+            'copiedFrom' => $origin !== null && $originAuthor !== null
+                ? ['id' => $origin->id, 'title' => $origin->title, 'author' => $originAuthor]
+                : null,
+            'can' => [
+                'edit' => Gate::allows('update', $build),
+                'copy' => Gate::allows('copy', $build),
             ],
-            'can' => ['edit' => Gate::allows('update', $build)],
             'palette' => PieceResource::collection($build->palettePieces()),
             'materials' => PieceResource::collection($build->pieces),
             'limits' => config('builds.limits'),

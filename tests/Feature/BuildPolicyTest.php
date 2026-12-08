@@ -89,3 +89,24 @@ it('lets the owner share', function () {
 
     expect(Gate::forUser($owner)->allows('share', $build))->toBeTrue();
 });
+
+it('lets the owner copy, and others only a visible build that allows copies', function (string $visibility, bool $allowCopy, string $who, bool $allowed, ?int $status) {
+    $owner = User::factory()->create();
+    $build = Build::factory()->for($owner, 'owner')->create(['visibility' => $visibility, 'allow_copy' => $allowCopy]);
+
+    $user = $who === 'owner' ? $owner : User::factory()->create();
+
+    $response = Gate::forUser($user)->inspect('copy', $build);
+
+    // `status` is only set by denyAsNotFound() (404). A plain deny has none and becomes a
+    // 403 when rendered, which BuildCopyTest checks over HTTP.
+    expect($response->allowed())->toBe($allowed)
+        ->and($response->status())->toBe($status);
+})->with([
+    'owner, private, copies off' => ['private', false, 'owner', true, null],
+    'owner, public, copies off' => ['public', false, 'owner', true, null],
+    'other, public, copies on' => ['public', true, 'other', true, null],
+    'other, unlisted, copies on' => ['unlisted', true, 'other', true, null],
+    'other, public, copies off' => ['public', false, 'other', false, null],
+    'other, private, copies on' => ['private', true, 'other', false, 404],
+]);

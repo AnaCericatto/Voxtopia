@@ -91,10 +91,10 @@ function savedBuild(User $user, ?Piece $piece = null): Build
 }
 
 /** A saved build (with blocks) of this user, shared as the given visibility. */
-function sharedBuild(User $owner, string $visibility = 'public'): Build
+function sharedBuild(User $owner, string $visibility = 'public', bool $allowCopy = false): Build
 {
     $build = savedBuild($owner);
-    $build->forceFill(['visibility' => $visibility])->save();
+    $build->forceFill(['visibility' => $visibility, 'allow_copy' => $allowCopy])->save();
 
     return $build->fresh();
 }

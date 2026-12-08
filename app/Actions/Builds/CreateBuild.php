@@ -5,12 +5,13 @@ namespace App\Actions\Builds;
 use App\Enums\BuildVisibility;
 use App\Models\Build;
 use App\Models\User;
-use App\Support\Builds\BuildLimits;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class CreateBuild
 {
+    public function __construct(private readonly EnsureBuildLimit $ensureBuildLimit) {}
+
     /**
      * Creates an empty private build with one step ("New build" dialog).
      *
@@ -22,14 +23,7 @@ final class CreateBuild
             // Lock the user's row so two requests at the same time cannot both pass the limit check.
             User::query()->whereKey($user->id)->lockForUpdate()->first();
 
-            $limit = BuildLimits::fromConfig()->buildsPerUser;
-
-            if ($user->builds()->count() >= $limit) {
-                throw ValidationException::withMessages([
-                    'limit' => __('builds.limit_reached', ['limit' => $limit]),
-                ]);
-            }
-
+            $this->ensureBuildLimit->handle($user);
             $build = $user->builds()->make(['title' => $title]);
             $build->visibility = BuildVisibility::Private;
             $build->block_count = 0;

@@ -74,9 +74,18 @@ export type BuildAuthor = {
     username: string;
 };
 
-/** What the person looking at the page may do. The server decides; the page only shows buttons. */
 export type BuildAbilities = {
+    /** Only the owner edits. */
     edit: boolean;
+    /** The owner always; others when the build allows copies. */
+    copy: boolean;
+};
+
+/** The build a copy was made from, when the person looking may still see it. */
+export type BuildOrigin = {
+    id: string;
+    title: string;
+    author: BuildAuthor;
 };
 
 /** A row of "My builds" (BuildSummaryResource): no data, no steps. */

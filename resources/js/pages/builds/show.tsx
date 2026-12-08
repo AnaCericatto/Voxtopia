@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { BuildOpenError } from '@/components/builds/build-open-error';
 import { useViewerPosition } from '@/components/viewer/use-viewer-position';
@@ -6,6 +6,7 @@ import { useViewerShortcuts } from '@/components/viewer/use-viewer-shortcuts';
 import { ViewerBar } from '@/components/viewer/viewer-bar';
 import { ViewerPanel } from '@/components/viewer/viewer-panel';
 import { ViewerScene } from '@/components/viewer/viewer-scene';
+import { copyAction } from '@/lib/build/copy';
 import { materialsOf, needsForStep } from '@/lib/build/materials';
 import { deserialize } from '@/lib/build/serialize';
 import type { EditorBuild } from '@/lib/build/state';
@@ -16,6 +17,7 @@ import type {
     BuildAbilities,
     BuildAuthor,
     BuildLimits,
+    BuildOrigin,
     PieceDescriptor,
 } from '@/types';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -29,6 +31,7 @@ type ShowBuildProps = {
     limits: BuildLimits;
     author: BuildAuthor;
     can: BuildAbilities;
+    copiedFrom: BuildOrigin | null;
 };
 
 type ViewerProps = {
@@ -37,9 +40,24 @@ type ViewerProps = {
     materials: PieceDescriptor[];
     author: BuildAuthor;
     can: BuildAbilities;
+    copiedFrom: BuildOrigin | null;
 };
 
-function Viewer({ build, opened, materials, author, can }: ViewerProps) {
+function Viewer({
+    build,
+    opened,
+    materials,
+    author,
+    can,
+    copiedFrom,
+}: ViewerProps) {
+    const { auth } = usePage().props;
+    const copy = copyAction({
+        isOwner: can.edit,
+        canCopy: can.copy,
+        signedIn: auth.user !== null,
+        allowCopy: build.allow_copy,
+    });
     const { steps, blocks, palette, size } = opened;
     const { position, playing, goTo, next, previous, togglePlay } =
         useViewerPosition(steps.length);
@@ -69,7 +87,13 @@ function Viewer({ build, opened, materials, author, can }: ViewerProps) {
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
 
-            <ViewerBar build={build} author={author} can={can} />
+            <ViewerBar
+                build={build}
+                author={author}
+                can={can}
+                copiedFrom={copiedFrom}
+                copy={copy}
+            />
 
             {/* Side by side on a wide screen; the panel goes under the 3D view on a phone. */}
             <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -116,6 +140,7 @@ function ShowBuild({
     limits,
     author,
     can,
+    copiedFrom,
 }: ShowBuildProps) {
     // The data is checked with the same rules as the server before anything is drawn.
     const [opened] = useState(() => {
@@ -150,6 +175,7 @@ function ShowBuild({
             materials={materials}
             author={author}
             can={can}
+            copiedFrom={copiedFrom}
         />
     );
 }

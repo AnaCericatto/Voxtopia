@@ -43,6 +43,23 @@ class BuildPolicy
         return $this->ownerOnly($user, $build);
     }
 
+    /**
+     * Copying. The owner can always copy their own build (a duplicate). Anyone else only when
+     * they can see the build and its owner allows copies. A private build answers 404, as everywhere.
+     */
+    public function copy(User $user, Build $build): Response
+    {
+        if ($build->user_id === $user->id) {
+            return Response::allow();
+        }
+
+        if ($build->visibility === BuildVisibility::Private) {
+            return Response::denyAsNotFound();
+        }
+
+        return $build->allow_copy ? Response::allow() : Response::deny(__('builds.copy_not_allowed'));
+    }
+
     // Someone else's private build answers 404, so nobody learns that it exists.
     private function ownerOnly(?User $user, Build $build): Response
     {
