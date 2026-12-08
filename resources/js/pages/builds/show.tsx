@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { BuildOpenError } from '@/components/builds/build-open-error';
+import { ClientOnly, SceneFallback } from '@/components/client-only';
 import { useViewerPosition } from '@/components/viewer/use-viewer-position';
 import { useViewerShortcuts } from '@/components/viewer/use-viewer-shortcuts';
 import { ViewerBar } from '@/components/viewer/viewer-bar';
@@ -112,12 +113,14 @@ function Viewer({
                 <div className="relative min-h-0 flex-1">
                     <div className="absolute inset-0">
                         <ErrorBoundary name="The 3D view">
-                            <ViewerScene
-                                size={size}
-                                palette={palette}
-                                blocks={blocks}
-                                step={stepIndex}
-                            />
+                            <ClientOnly fallback={<SceneFallback />}>
+                                <ViewerScene
+                                    size={size}
+                                    palette={palette}
+                                    blocks={blocks}
+                                    step={stepIndex}
+                                />
+                            </ClientOnly>
                         </ErrorBoundary>
                     </div>
                 </div>
