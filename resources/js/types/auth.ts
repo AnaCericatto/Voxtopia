@@ -2,6 +2,7 @@ export type User = {
     name: string;
     username: string;
     bio: string | null;
+    avatar_url: string | null;
     email: string;
     email_verified_at: string | null;
 };

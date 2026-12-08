@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Avatars;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,6 +30,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  * @property string $username
  * @property string|null $bio
+ * @property string|null $avatar_path
  */
 #[Fillable(['name', 'username', 'email', 'bio', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -63,6 +65,12 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /** The public address of the photo, or null when the person has none (the initials show). */
+    public function avatarUrl(): ?string
+    {
+        return Avatars::url($this->avatar_path);
     }
 
     /** @return HasMany<Build, $this> */

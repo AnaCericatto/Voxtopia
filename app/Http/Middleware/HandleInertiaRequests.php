@@ -34,7 +34,10 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 // Only what the pages use, so a new column never reaches the browser by accident.
-                'user' => $user?->only(['name', 'username', 'email', 'bio', 'email_verified_at']),
+                'user' => $user === null ? null : [
+                    ...$user->only(['name', 'username', 'email', 'bio', 'email_verified_at']),
+                    'avatar_url' => $user->avatarUrl(),
+                ],
             ],
         ];
     }

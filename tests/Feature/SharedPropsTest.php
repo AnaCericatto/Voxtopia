@@ -14,6 +14,8 @@ test('the signed-in user is shared with only the fields the pages use', function
             ->where('auth.user.email', $user->email)
             ->where('auth.user.bio', 'Builds castles')
             ->has('auth.user.email_verified_at')
+            ->where('auth.user.avatar_url', null)
+            ->missing('auth.user.avatar_path')
             ->missing('auth.user.id')
             ->missing('auth.user.password')
             ->missing('auth.user.two_factor_secret')

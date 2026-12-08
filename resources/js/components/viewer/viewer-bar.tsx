@@ -8,6 +8,7 @@ import { LikeButton } from '@/components/viewer/like-button';
 import type { CopyAction } from '@/lib/build/copy';
 import type { LikeAction } from '@/lib/build/likes';
 import { edit, show } from '@/routes/builds';
+import { show as showUser } from '@/routes/users';
 import type {
     Build,
     BuildAbilities,
@@ -47,7 +48,14 @@ export function ViewerBar({
             <div className="min-w-0 flex-1">
                 <h1 className="truncate font-semibold">{build.title}</h1>
                 <p className="truncate text-xs text-muted-foreground">
-                    by {author.name} (@{author.username})
+                    by {author.name} (
+                    <Link
+                        href={showUser(author.username)}
+                        className="font-semibold underline"
+                    >
+                        @{author.username}
+                    </Link>
+                    )
                     {copiedFrom && (
                         <>
                             {' · '}Copied from{' '}
@@ -57,7 +65,13 @@ export function ViewerBar({
                             >
                                 {copiedFrom.title}
                             </Link>{' '}
-                            by @{copiedFrom.author.username}
+                            by{' '}
+                            <Link
+                                href={showUser(copiedFrom.author.username)}
+                                className="font-semibold underline"
+                            >
+                                @{copiedFrom.author.username}
+                            </Link>
                         </>
                     )}
                 </p>
