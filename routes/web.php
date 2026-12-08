@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BuildController;
 use App\Http\Controllers\BuildLikeController;
+use App\Http\Controllers\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -12,6 +13,11 @@ Route::inertia('/', 'welcome')->name('home');
 Route::get('builds/{build}', [BuildController::class, 'show'])
     ->middleware(['throttle:build-views', 'noindex'])
     ->name('builds.show');
+
+// A person's public page, open to everyone and kept out of search engines for now, like the viewer.
+Route::get('u/{username}', [UserProfileController::class, 'show'])
+    ->middleware(['throttle:profile-views', 'noindex'])
+    ->name('users.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Where login sends people (and old links). "My builds" is the home of a signed-in user.

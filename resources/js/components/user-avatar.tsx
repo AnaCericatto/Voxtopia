@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import type { User } from '@/types';
 
 type UserAvatarProps = {
-    user: User;
+    user: Pick<User, 'name'>;
     className?: string;
 };
 
