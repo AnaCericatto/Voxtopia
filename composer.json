@@ -65,6 +65,7 @@
             "npm run check",
             "npm run types:check",
             "npm test",
+            "npm run build:ssr",
             "@test"
         ],
         "types:check": [

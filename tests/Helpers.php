@@ -4,11 +4,13 @@ use App\Actions\Builds\SaveBuild;
 use App\Models\Build;
 use App\Models\Piece;
 use App\Models\User;
+use App\Rules\ValidBuildData;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Features;
 
@@ -80,6 +82,16 @@ function savePayload(Piece $piece, array $overrides = []): array
             palette: [$piece->id],
         ),
     ], $overrides);
+}
+
+/**
+ * Runs the ValidBuildData rule on its own, without a request.
+ *
+ * @param  array<mixed>  $data
+ */
+function runRule(User $user, array $data, int $steps = 1): Illuminate\Validation\Validator
+{
+    return Validator::make(['data' => $data], ['data' => ['required', 'array', new ValidBuildData($user, $steps)]]);
 }
 
 /** A build of this user that was saved through the real action. */

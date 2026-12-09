@@ -7,7 +7,7 @@ import {
     MAX_ZOOM,
     panView,
     zoomView,
-} from './avatar-crop';
+} from '../avatar-crop';
 
 const wide = { width: 400, height: 200 };
 const tall = { width: 200, height: 600 };

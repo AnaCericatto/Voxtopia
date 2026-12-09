@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { countLabel, memberSince } from './profile';
+import { countLabel, memberSince } from '../profile';
 
 describe('memberSince', () => {
     it('gives the month and the year', () => {
