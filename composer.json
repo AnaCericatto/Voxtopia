@@ -1,11 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "anacericatto/voxtopia",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Plan voxel builds in 2D and 3D, share them, and walk others through them step by step.",
     "keywords": [
+        "voxel",
+        "builder",
         "laravel",
-        "framework"
+        "inertia",
+        "react",
+        "three.js"
     ],
     "license": "MIT",
     "require": {

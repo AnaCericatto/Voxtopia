@@ -4,6 +4,55 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+M2: sharing, copying, likes, profiles and profile photos, plus two security and quality reviews.
+
+### Added
+- Sharing: a build is `private`, `unlisted` (anyone with the link) or `public`, chosen in the Share dialog of the editor. "My builds" shows a badge with the visibility
+- The viewer is open to guests for unlisted and public builds. A private build answers 404, so nobody learns it exists. Viewer pages are kept out of search engines
+- Copying: the owner can allow copies. A signed-in person makes their own editable copy, which keeps the credit (`forked_from_id`). Owners can duplicate their own builds. Guests get "Log in to copy"
+- Likes on public builds: like and unlike, a counter and "Log in to like" for guests. Repeating a request is harmless
+- Public profile page at `/u/{username}` with the name, bio, member-since date and public builds
+- Profile photo: upload with a crop, re-encoded to WebP, and remove. The disk is set with `AVATAR_DISK`
+- Deleted builds go to a trash and are removed for good after 7 days (`builds.trash_days`) by a daily `model:prune`
+- Security headers on every response (content security policy, `X-Frame-Options`, `nosniff`, `Cross-Origin-Opener-Policy`, `Referrer-Policy`, HSTS in production)
+- Rate limits on every route that changes data, on sign-up and login pages, on viewing builds and profiles, and on the password change
+- A size cap on saving a build (`request_bytes`) that answers 413 and keeps the editor's work
+- A "Slow down" error page for 429
+- Database CHECK constraints for the rules the app already enforced (`add_integrity_checks` migration)
+- `RouteInventoryTest`: a new route cannot go out without login or a rate limit
+- A dependency audit workflow (`composer audit` and `npm audit`)
+- Docs: `docs/security-m2.md`, `docs/accessibility.md`, `docs/testing.md`, a new `CONTRIBUTING.md` and pull request template
+- Setting `INERTIA_SSR_ENABLED` to turn server rendering on or off
+
+### Changed
+- Changing the email asks for the current password and marks the new address as unverified. Changing or resetting the password signs out the other devices
+- Deleting an account is one transaction (`DeleteAccount`), signs the person out first, and also works for an unverified email. The same goes for changing the password
+- Business rules moved out of controllers into actions: `UpdateProfile`, `ChangePassword`, `DeleteAccount`, `DeleteBuild`, `ChangeSharing`, `CopyBuild`, `SetLike`
+- Saving a shared build with no blocks is refused with a message
+- The seeder creates the test user only in the `local` environment. In production run `OfficialPiecesSeeder`
+- After a save, the next save starts from the new version, so two saves in a row cannot report a false conflict
+- Clicking Log out with unsaved changes asks "Leave without saving?"
+- Error text and success text use darker colors, and the focus ring is darker, so they meet WCAG AA contrast
+- Form errors are linked to their inputs and announced by screen readers; the "show password" button can be reached with the keyboard
+- Animations stop for people who asked their system for less motion
+- The dark theme stays parked: the page never asks for a dark color scheme until `DARK_THEME_READY` is turned on. The appearance code is unchanged
+- The saved appearance is read safely (blocked or edited browser storage no longer crashes the page)
+- CI: actions are pinned to commit hashes, checkout does not keep credentials, `composer ci:check` also builds the SSR bundle, and PHPUnit fails on warnings and risky tests
+- `composer setup` runs `storage:link`
+- Four frontend tests moved into `lib/__tests__`; the `runRule()` test helper moved to `tests/Helpers.php`
+- The project metadata names Voxtopia (`composer.json`), and the design document says what came from the starter kit and what is original work
+
+### Fixed
+- The copy and like links no longer show whether a private build exists
+- A person who has not verified their email no longer has a public profile page
+- The session cookie is secure by default in production
+- A failed account deletion no longer leaves part of the data gone
+
+### Security
+- Updated the passkey packages (`web-auth/webauthn-lib`, `web-auth/cose-lib`, `spomky-labs/cbor-php`, `spomky-labs/pki-framework`) to clear known advisories
+- See `docs/security-m2.md` for all 20 findings, what fixed each one, and what was accepted on purpose
+
 ## [1.0.0] - 2026-12-06
 ### Added
 - The 32 official pieces, loaded from the database by `OfficialPiecesSeeder`
