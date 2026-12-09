@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { cloneElement, isValidElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
@@ -15,6 +16,13 @@ type FormFieldProps = {
     children: ReactNode;
 };
 
+/** What an input needs so a screen reader ties the error to it. */
+function errorProps(id: string, error: string | undefined) {
+    return error
+        ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` }
+        : {};
+}
+
 /** A label, an input and its error message, spaced the same on every form. */
 export function FormField({
     id,
@@ -29,8 +37,13 @@ export function FormField({
                 <Label htmlFor={id}>{label}</Label>
                 {action}
             </div>
-            {children}
-            <InputError message={error} />
+            {isValidElement(children)
+                ? cloneElement(
+                      children as ReactElement<Record<string, unknown>>,
+                      errorProps(id, error),
+                  )
+                : children}
+            <InputError id={`${id}-error`} message={error} />
         </div>
     );
 }

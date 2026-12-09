@@ -80,7 +80,7 @@
     --destructive-foreground: #1a1a1a;
     --border: #1a1a1a;
     --input: #1a1a1a;
-    --ring: #a388ee;
+    --ring: #4f32b8;
     --chart-1: #4ecdc4;
     --chart-2: #4ecdc4;
     --chart-3: #a388ee;
@@ -122,6 +122,18 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
     --sidebar-ring: oklch(0.439 0 0);
+}
+
+/* People who asked their system for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 @layer base {

@@ -129,6 +129,8 @@ export function PlanCanvas({
         <div ref={containerRef} className="absolute inset-0">
             <canvas
                 ref={canvasRef}
+                role="img"
+                aria-label={`Plan of layer ${layer + 1} seen from above. Edit it with the mouse.`}
                 className="absolute inset-0 size-full cursor-crosshair touch-none"
                 onContextMenu={(event) => event.preventDefault()}
                 onPointerDown={(event) => {
