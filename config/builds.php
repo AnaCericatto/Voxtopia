@@ -18,6 +18,10 @@ return [
         'request_bytes' => 2_000_000,
     ],
 
+    // A deleted build is kept this many days, then removed for good (the `model:prune` command,
+    // scheduled daily in routes/console.php). Until then it only hides.
+    'trash_days' => 7,
+
     // A failed save reports at most this many problems.
     'max_errors' => 10,
 ];

@@ -6,8 +6,10 @@ use App\Enums\BuildVisibility;
 use Carbon\CarbonInterface;
 use Database\Factories\BuildFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -44,7 +46,7 @@ use Illuminate\Support\Collection;
 class Build extends Model
 {
     /** @use HasFactory<BuildFactory> */
-    use HasFactory, HasUlids, SoftDeletes;
+    use HasFactory, HasUlids, MassPrunable, SoftDeletes;
 
     protected function casts(): array
     {
@@ -73,6 +75,17 @@ class Build extends Model
     public function forkedFrom(): BelongsTo
     {
         return $this->belongsTo(self::class, 'forked_from_id');
+    }
+
+    /**
+     * What `model:prune` removes for good: builds deleted more than `builds.trash_days` days ago.
+     * Their steps, materials and likes go with them (cascade), and copies of them lose only the link.
+     *
+     * @return Builder<Build>
+     */
+    public function prunable(): Builder
+    {
+        return static::onlyTrashed()->where('deleted_at', '<=', now()->subDays(config()->integer('builds.trash_days')));
     }
 
     /**

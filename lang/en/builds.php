@@ -5,6 +5,7 @@ return [
     'default_step_title' => 'Step :number',
     'conflict' => 'This build was saved somewhere else (another tab or device) since you opened it. Nothing was overwritten. Reload the page to get the latest version.',
     'share_empty' => 'An empty build cannot be shared. Add at least one block and save the build first.',
+    'save_empty_shared' => 'A shared build cannot be saved empty. Add a block, or make the build private first.',
     'copy_title' => 'Copy of :title',
     'copy_not_allowed' => 'The owner of this build does not allow copies.',
     'like_own' => 'You cannot like your own build.',

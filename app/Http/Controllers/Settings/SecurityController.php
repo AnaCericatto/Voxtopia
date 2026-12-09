@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Users\ChangePassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -41,17 +41,12 @@ class SecurityController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(PasswordUpdateRequest $request): RedirectResponse
+    public function update(PasswordUpdateRequest $request, ChangePassword $changePassword): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        $user->update([
-            'password' => $request->password,
-        ]);
-
-        // Ends the sessions on other devices (a stolen or forgotten one stops working) and keeps this one.
-        Auth::logoutOtherDevices($request->string('password')->toString());
+        $changePassword->handle($user, $request->string('password')->toString());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
