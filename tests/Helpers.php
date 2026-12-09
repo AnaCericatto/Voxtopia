@@ -4,7 +4,13 @@ use App\Actions\Builds\SaveBuild;
 use App\Models\Build;
 use App\Models\Piece;
 use App\Models\User;
+use App\Rules\ValidBuildData;
+use Illuminate\Routing\Route as LaravelRoute;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Features;
 
@@ -76,6 +82,16 @@ function savePayload(Piece $piece, array $overrides = []): array
             palette: [$piece->id],
         ),
     ], $overrides);
+}
+
+/**
+ * Runs the ValidBuildData rule on its own, without a request.
+ *
+ * @param  array<mixed>  $data
+ */
+function runRule(User $user, array $data, int $steps = 1): Illuminate\Validation\Validator
+{
+    return Validator::make(['data' => $data], ['data' => ['required', 'array', new ValidBuildData($user, $steps)]]);
 }
 
 /** A build of this user that was saved through the real action. */
@@ -171,6 +187,18 @@ function profilePayload(array $overrides = []): array
 }
 
 /**
+ * The profile form as this user would save it without touching the email, so the password
+ * is not asked. Use `profilePayload` when the test is about changing the email.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function profilePayloadFor(User $user, array $overrides = []): array
+{
+    return profilePayload(array_merge(['email' => $user->email], $overrides));
+}
+
+/**
  * The fields of the registration form.
  *
  * @param  array<string, mixed>  $overrides
@@ -209,3 +237,80 @@ function useTwoFactorWithConfirmation(): void
         'confirmPassword' => true,
     ]);
 }
+
+// --- likes, profiles, photos ---
+
+/** How many rows `likes` has for the build. */
+function likeRows(Build $build): int
+{
+    return DB::table('likes')->where('build_id', $build->id)->count();
+}
+
+/** A user with a name, a username and a bio, as a profile shows them. */
+function ana(): User
+{
+    return User::factory()->create([
+        'name' => 'Ana Cericatto',
+        'username' => 'ana',
+        'bio' => 'I build small houses.',
+        'email' => 'secret@example.com',
+    ]);
+}
+
+/**
+ * A build of this user with the given visibility, without going through the editor.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function profileBuild(User $user, string $visibility, array $attributes = []): Build
+{
+    return Build::factory()->for($user, 'owner')->create(['visibility' => $visibility] + $attributes);
+}
+
+/** Three public builds: oldest and most liked, middle, and newest and least liked. */
+function threeBuilds(User $user): void
+{
+    profileBuild($user, 'public', ['title' => 'Oldest', 'likes_count' => 9, 'created_at' => now()->subDays(3)]);
+    profileBuild($user, 'public', ['title' => 'Middle', 'likes_count' => 5, 'created_at' => now()->subDays(2)]);
+    profileBuild($user, 'public', ['title' => 'Newest', 'likes_count' => 1, 'created_at' => now()->subDay()]);
+}
+
+/** The stored files, as paths on the fake disk. */
+function storedAvatars(): array
+{
+    return Storage::disk('public')->allFiles('avatars');
+}
+
+// --- routes ---
+
+/**
+ * The routes of our own controllers (not the ones the login package adds). Looking at every
+ * route is the point: a route added later with no login or no rate limit makes this fail,
+ * so it cannot go out by mistake.
+ *
+ * @return list<LaravelRoute>
+ */
+function ourRoutes(): array
+{
+    return array_values(array_filter(
+        Route::getRoutes()->getRoutes(),
+        fn (LaravelRoute $route) => str_starts_with($route->getActionName(), 'App\\Http\\Controllers\\'),
+    ));
+}
+
+/** @return list<string> */
+function middlewareOf(LaravelRoute $route): array
+{
+    return array_map('strval', $route->gatherMiddleware());
+}
+
+function hasThrottle(LaravelRoute $route): bool
+{
+    return array_filter(middlewareOf($route), fn (string $name) => str_starts_with($name, 'throttle:')) !== [];
+}
+
+/** The pages that anyone can open without logging in, and why that is fine. */
+const OPEN_TO_GUESTS = [
+    'builds.show' => 'the viewer: BuildPolicy::view answers 404 for private builds',
+    'users.show' => 'public profiles: only public builds and no email',
+];

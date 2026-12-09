@@ -22,7 +22,17 @@ Route::get('u/{username}', [UserProfileController::class, 'show'])
 Route::middleware(['auth', 'verified'])->group(function () {
     // Where login sends people (and old links). "My builds" is the home of a signed-in user.
     Route::redirect('dashboard', '/builds')->name('dashboard');
-    Route::resource('builds', BuildController::class)->except(['create', 'update', 'show']);
+
+    // "My builds", the editor, and making and deleting builds. Written out (not a resource) so each
+    // route that changes something can have its own rate limit.
+    Route::get('builds', [BuildController::class, 'index'])->name('builds.index');
+    Route::post('builds', [BuildController::class, 'store'])
+        ->middleware('throttle:build-writes')
+        ->name('builds.store');
+    Route::get('builds/{build}/edit', [BuildController::class, 'edit'])->name('builds.edit');
+    Route::delete('builds/{build}', [BuildController::class, 'destroy'])
+        ->middleware('throttle:build-writes')
+        ->name('builds.destroy');
 
     // Saving is the heavy request: limited in how often and how big (AppServiceProvider, LimitRequestSize).
     Route::put('builds/{build}', [BuildController::class, 'update'])

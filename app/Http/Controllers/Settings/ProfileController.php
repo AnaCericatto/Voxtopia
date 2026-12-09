@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Settings;
 
-use App\Actions\Builds\RemoveUserLikes;
-use App\Actions\Users\RemoveAvatar;
+use App\Actions\Users\DeleteAccount;
+use App\Actions\Users\UpdateProfile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -32,18 +32,12 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, UpdateProfile $updateProfile): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        $user->fill($request->validated());
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
+        $updateProfile->handle($user, $request->safe()->except('current_password'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
@@ -53,18 +47,19 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request, RemoveUserLikes $removeUserLikes, RemoveAvatar $removeAvatar): RedirectResponse
+    /**
+     * Delete the user's profile.
+     */
+    public function destroy(ProfileDeleteRequest $request, DeleteAccount $deleteAccount): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
+        // Sign out first. Logging out saves the user (a new remember token), and saving a user
+        // that was already deleted would put the row back.
         Auth::logout();
 
-        // The likes go with the user, and the counters of the builds they liked must follow.
-        $removeUserLikes->handle($user);
-        $removeAvatar->handle($user);
-
-        $user->delete();
+        $deleteAccount->handle($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

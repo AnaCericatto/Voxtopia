@@ -1,11 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "anacericatto/voxtopia",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Plan voxel builds in 2D and 3D, share them, and walk others through them step by step.",
     "keywords": [
+        "voxel",
+        "builder",
         "laravel",
-        "framework"
+        "inertia",
+        "react",
+        "three.js"
     ],
     "license": "MIT",
     "require": {
@@ -46,6 +50,7 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "@php artisan migrate --force",
+            "@php artisan storage:link --force",
             "npm install",
             "npm run build"
         ],
@@ -64,6 +69,7 @@
             "npm run check",
             "npm run types:check",
             "npm test",
+            "npm run build:ssr",
             "@test"
         ],
         "types:check": [

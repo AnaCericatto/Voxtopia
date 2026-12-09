@@ -32,10 +32,6 @@ const LAYER_KEYS = new Map<string, 1 | -1>([
  * Page Up) change the layer, Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo.
  * Rotation has no shortcut yet: cubes look the same turned, so it is hidden.
  */
-/**
- * B place, E remove, R replace, A assign step, I pick, [ and ] (or Page Down and
- * Page Up) change the layer, Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo.
- */
 export function shortcutFor(input: KeyInput): ShortcutAction | null {
     if (input.altKey) {
         return null;

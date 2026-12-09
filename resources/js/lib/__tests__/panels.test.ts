@@ -4,7 +4,7 @@ import {
     readPanelState,
     writePanelState,
     type PanelStorage,
-} from './panels';
+} from '../panels';
 
 function fakeStorage(start: Record<string, string> = {}): PanelStorage {
     const data = new Map(Object.entries(start));

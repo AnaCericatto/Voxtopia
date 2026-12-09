@@ -1,7 +1,7 @@
 # Voxtopia - Design Document
 
-Status: Work in progress (M0 and M1 done, M2 next, see section 12).
-Last edit: 06-12-2026
+Status: Work in progress (M0, M1 and M2 done, M2.5 next, see section 12).
+Last edit: 09-12-2026
 
 ## 1. What is Voxtopia
 A web app to **plan voxel builds in 2D and 3D, share them, and walk others through them step by step**. Builds can be for a specific game (Minecraft, Pokopia, ...) or general. People create their own **pieces** (blocks and items), keep them private or share them, and discover builds through search, tags and likes.
@@ -44,13 +44,14 @@ Routes → Middleware (auth, throttle) → Controller (thin)
 Backend layout
 - `app/Http/Controllers` thin: authorize, call an Action, return a response.
 - `app/Http/Requests` validation. `app/Rules` reusable rules (e.g. `ValidBuildData`).
-- `app/Enums` backed string enums (see 5.1).
-- `app/Actions/{Builds,Pieces,Social}` one class per use case: `SaveBuild`, `CopyBuild`, `CreatePiece`, `ToggleLike`...
+- `app/Enums` backed string enums (see 5.2).
+- `app/Actions/{Builds,Users,Pieces}` one class per use case, with its own database transaction: `SaveBuild`, `CopyBuild`, `SetLike`, `DeleteAccount`... Controllers never hold a transaction.
 - `app/Queries` read models for listing and search (`BuildSearch`).
-- `app/Policies` who may do what. `app/Jobs` background work. `app/Support` small helpers.
+- `app/Policies` who may do what. `app/Jobs` background work. `app/Support` small helpers (`Avatars`, `Builds/BuildLimits`...).
+- `app/Http/Middleware`: `SecurityHeaders`, `NoIndex`, `LimitRequestSize`, `HandleAppearance` and `HandleInertiaRequests`. Rate limiters are named in `AppServiceProvider`.
 - Output shaping through API Resources so props sent to React are explicit (and never leak private data).
 
-Frontend layout (`resources/js`): the starter kit's `components`, `hooks`, `layouts`, `pages` and `types`, plus our own:
+Frontend layout (`resources/js`): the starter kit's `components`, `hooks`, `layouts`, `pages` and `types` (see 4.1 for what is mine), plus our own:
 - `lib/build`: the editor's logic, with no React in it (store, undo/redo, painting, picking, validation, serialize). It is what the tests cover.
 - `components/editor`: the editor's screen (panels, shortcuts and the three.js scene), which only reads and calls the store.
 
@@ -63,7 +64,22 @@ Frontend stack
 
 Development environment
 - Docker Compose runs PostgreSQL 17 (development database `voxtopia`, test database `voxtopia_testing`) and Mailpit, a fake inbox that catches outgoing email (web page on port 8025).
-- GitHub Actions runs on every pull request against a PostgreSQL 17 service: Pint, Larastan, Vite+ check, `tsc`, Vitest and Pest. `main` is protected and requires it to pass.
+- GitHub Actions runs on every pull request against a PostgreSQL 17 service, on PHP 8.4 and 8.5: Pint, Larastan, Vite+ check, `tsc`, Vitest, the SSR build and Pest. Actions are pinned to commit hashes. A second workflow audits Composer and npm packages. `main` is protected and requires the checks to pass.
+
+### 4.1 What came from the starter kit, and what is mine
+
+Voxtopia started from the official **Laravel React starter kit** (November 2026). Using a starter kit is normal; this section says where the line is. Sizes are lines of code (blank lines and comments included), counted on 09-12-2026. Generated folders (`wayfinder`, `actions`, `routes` under `resources/js`) are not counted.
+
+| Area | The starter kit provided | I customized | I implemented |
+|---|---|---|---|
+| **Accounts** | Login, registration, password reset, email verification and two-factor authentication through Laravel Fortify (`app/Actions/Fortify`, 7 pages in `resources/js/pages/auth`), with the kit's own auth tests | Usernames and bios at sign-up (`CreateNewUser`); the current password is required to change the email; `DeleteAccount` (one transaction) and `ChangePassword` (signs out other devices) as actions | Profile photos: crop in the browser, check and re-encode to WebP on the server (`SetAvatar`, `RemoveAvatar`, `Avatars`, `components/avatar`, about 430 lines of TypeScript); public profile pages at `/u/{username}` |
+| **Interface shell** | 17 shadcn/ui components, the app shell, header, user menu, the appearance hook, and the app, auth and settings layouts | The cream and hard-shadow theme, the buttons, the header and landing page, an error page for 403, 404, 429, 500 and 503, shared form pieces (`FormField`, `StatusMessage`), accessibility fixes (linked form errors, contrast, reduced motion) | The editor layout and the bare layout used by the error page |
+| **Data and architecture** | Laravel, Eloquent and the migration tools | CI (PostgreSQL service, PHP 8.4 and 8.5, pinned actions), Larastan level 9, stricter TypeScript and lint rules | The database design (builds, steps, pieces, likes, ULID keys, CHECK constraints, soft delete with a scheduled cleanup, 11 migrations, about 360 lines); the build data format and its validators in PHP and TypeScript that share one set of test cases (`BuildDataValidator`, `validate.ts`); `SaveBuild` with a version check; `BuildPolicy`; copy, share and like actions. In total about 2,900 lines of PHP (actions, support code, policies, rules, requests, resources, models and seeders) |
+| **Editor and viewer** | Nothing. React, three.js (react-three-fiber), Zustand and Wayfinder are libraries I chose or the kit includes, not code I copied | Nothing | The editor engine without React (`resources/js/lib/build`, about 2,500 lines in 26 files: store, undo and redo, edit planners, picking, painting, serialization, validation); the editor screen with the 3D scene and the 2D plan (`components/editor`, about 2,600 lines in 27 files); the step-by-step viewer with the materials list (`components/viewer`, about 650 lines) |
+| **Security and operations** | Laravel's defaults: CSRF protection, password hashing, sessions | The session settings (secure cookie by default) | Security headers, rate limits for every route that changes data, the save size cap, `noindex`, `RouteInventoryTest`, the dependency audit workflow, and [security-m2.md](security-m2.md) |
+| **Tests** | Pest set up on PostgreSQL | The auth tests were adapted to usernames and the new rules | About 270 PHP tests and 300 frontend tests (about 8,000 lines), the shared helpers (`tests/Helpers.php`, `test-helpers.ts`), and the fixture file used by both validators |
+
+In short: about 7,200 lines of TypeScript and 2,900 lines of PHP in the application are mine, plus about 8,000 lines of tests. The kit gave me the sign-in system and the interface building blocks, so I could spend the project on the editor, the build format, sharing and the security around them.
 
 ## 5. Data model
 
@@ -186,6 +202,8 @@ Notes
 - `piece_materials` holds one row per material slot (color, optional opacity, optional image). Cube slots are faces; shape slots come from the template.
 - Later tables: `reports`, `follows`, `saved_pieces`, `ai_generations`.
 - `build_pieces` is **derived** from `builds.data` inside the same transaction as the save. The JSON is the source of truth for geometry.
+- Deleting a build is a **soft delete**: it hides at once and is removed for good after `builds.trash_days` (7) by the daily `model:prune` command. Production needs a cron entry for `schedule:run`.
+- The database repeats the rules the app enforces as CHECK constraints (the `add_integrity_checks` migration), so a bug in the code cannot store a bad row.
 
 
 ### 5.1 Identifiers
@@ -239,7 +257,7 @@ Every piece always has a `base_color`. When a build is shown, the server resolve
   - cube: a flat cube in its color
   - shape from a template: the **correct geometry** in flat colors (stairs still look like stairs)
   - decor: a flat colored box in its footprint
-  - custom shape: open question (geometry or bounding box), see section 14
+  - custom shape: open question (geometry or bounding box), see section 13
 Nothing is blocked at publish time; the author gets a notice listing private pieces and may publish them.
 Decided at view time, so publishing a piece later upgrades every build that uses it. Copies inherit the fallback.
 Resolution happens on the server. React never receives hidden data.
@@ -322,6 +340,16 @@ Tags are lowercase slugs, capped per item, user-created.
 - Per-user quotas (storage and counts) and rate limits. Verified email required to upload or publish.
 - `media.status` (pending / approved / rejected) plus a `reports` table and an admin hide action.
 
+### 9.1 Limits, headers and sessions (done in M2)
+
+Details and the findings behind them are in [security-m2.md](security-m2.md).
+- **Who can see what:** every build route goes through `BuildPolicy`; a private build answers 404, never 403. Checked before validation.
+- **Rate limits:** every route that changes data has a named limiter; guests are counted by address, signed-in people by id. Saving a build also has a size cap (`LimitRequestSize`, `request_bytes`).
+- **Headers:** content security policy, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy` and HSTS in production. The inline theme script keeps `'unsafe-inline'` for scripts for now; a nonce comes in M7.
+- **Sessions:** changing or resetting a password signs out the other devices. Changing the email needs the current password and un-verifies the address.
+- **Profile photos:** type read from the content, always re-encoded to WebP, random name, deleted with the account. The disk is `AVATAR_DISK`.
+- **Dependencies:** `composer audit` and `npm audit` run in CI.
+
 
 ## 10. Testing strategy
 
@@ -329,11 +357,11 @@ Tags are lowercase slugs, capped per item, user-created.
 |---|---|---|
 | Unit | Pest (runs on PHPUnit) | validators, footprint math, search filters, fallback resolver, enum list equals TypeScript union |
 | Feature | Pest (runs on PHPUnit, on Postgres) | permissions, visibility, limits, copy, likes, uploads |
-| Frontend unit | Vitest (through Vite+) | editor store, plan tools, undo/redo, serializer |
+| Frontend unit | Vitest (through Vite+) | editor store, plan tools, undo/redo, serializer, save rules, panels, appearance. Tests live in `__tests__` folders |
 | End to end | Playwright | 1–2 happy paths: register → build → save → share → view |
 | Static | Pint, Larastan, Vite+ (`vp check`: lint and format), `tsc` | style, lint and types, in CI |
 
-Rule: each feature PR includes its tests. CI must be green to merge.
+Rule: each feature PR includes its tests. CI must be green to merge. Helpers for PHP tests live only in `tests/Helpers.php`. Rate limits and the request-size cap are really tripped in tests. See [testing.md](testing.md) for what is not covered yet.
 
 ## 11. Git workflow
 
@@ -361,4 +389,4 @@ Rule: each feature PR includes its tests. CI must be green to merge.
 | M8 | Shape modeler | Users assemble their own parts (box, wedge, cylinder, cone, profile) |
 | M9 | AI with shapes | Photo → shape plan → build, using cubes and shapes (extends M2.5) |
 
-**Progress.** M0 is done (tag v0.0.1). M1 is done (tag v1.0.0): official pieces, the build data format and its validation (PHP and TypeScript), the builds API, My builds and New build, and the editor with 3D and 2D plan views, tools, brushes, layers, steps, undo/redo, collapsible panels and Save, plus the viewer. M2 (sharing) is next then M2.5. Versions follow the milestones: M0 is v0.0.1, M1 is v1.0.0.
+**Progress.** M0 is done (tag v0.0.1). M1 is done (tag v1.0.0): official pieces, the build data format and its validation (PHP and TypeScript), the builds API, My builds and New build, and the editor with 3D and 2D plan views, tools, brushes, layers, steps, undo/redo, collapsible panels and Save, plus the viewer. M2 is done (tag v1.1.0): private, unlisted and public builds, copies with credit, likes, public profiles, profile photos, a trash with automatic cleanup, and two security and quality reviews (security headers, rate limits, session rules, accessibility, tests). M2.5 (AI photo to build, Google sign-in, passkeys) is next. Versions follow the milestones: M0 is v0.0.1, M1 is v1.0.0, M2 is v1.1.0.

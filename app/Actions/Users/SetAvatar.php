@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Avatars;
 use GdImage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -35,10 +36,8 @@ final class SetAvatar
             throw new RuntimeException('The photo could not be saved.');
         }
 
-        $old = $user->avatar_path;
-
         try {
-            $user->forceFill(['avatar_path' => $path])->save();
+            $old = $this->replacePath($user, $path);
         } catch (Throwable $exception) {
             $disk->delete($path);
 
@@ -48,6 +47,22 @@ final class SetAvatar
         if ($old !== null) {
             $disk->delete($old);
         }
+    }
+
+    /**
+     * Stores the new path and returns the one it replaced. The user's row is locked while it
+     * is read, so two uploads at the same time cannot both see the same old photo: each
+     * deletes the file it really replaced, and none is left on the disk without an owner.
+     */
+    private function replacePath(User $user, string $path): ?string
+    {
+        return DB::transaction(function () use ($user, $path): ?string {
+            $current = User::query()->whereKey($user->id)->lockForUpdate()->value('avatar_path');
+
+            $user->forceFill(['avatar_path' => $path])->save();
+
+            return is_string($current) ? $current : null;
+        });
     }
 
     private function decode(UploadedFile $file): GdImage

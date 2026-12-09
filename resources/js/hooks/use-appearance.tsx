@@ -1,7 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
+import { colorSchemeFor, parseAppearance } from '@/lib/appearance';
+import type { Appearance } from '@/lib/appearance';
+import { browserStorage } from '@/lib/panels';
+
+export type { Appearance } from '@/lib/appearance';
 export type ResolvedAppearance = 'light' | 'dark';
-export type Appearance = ResolvedAppearance | 'system';
 
 type UseAppearanceReturn = {
     readonly appearance: Appearance;
@@ -30,11 +34,20 @@ const setCookie = (name: string, value: string, days = 365): void => {
 };
 
 const getStoredAppearance = (): Appearance => {
-    if (typeof window === 'undefined') {
+    try {
+        return parseAppearance(browserStorage()?.getItem('appearance'));
+    } catch {
         return 'system';
     }
+};
 
-    return (localStorage.getItem('appearance') as Appearance) || 'system';
+/** Saves the choice. Blocked storage (private mode...) is ignored: it lasts until the page closes. */
+const storeAppearance = (mode: Appearance): void => {
+    try {
+        browserStorage()?.setItem('appearance', mode);
+    } catch {
+        // Nothing to do: the choice still applies to this page.
+    }
 };
 
 const isDarkMode = (appearance: Appearance): boolean => {
@@ -49,7 +62,7 @@ const applyTheme = (appearance: Appearance): void => {
     const isDark = isDarkMode(appearance);
 
     document.documentElement.classList.toggle('dark', isDark);
-    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = colorSchemeFor(isDark);
 };
 
 const subscribe = (callback: () => void) => {
@@ -75,12 +88,13 @@ export function initializeTheme(): void {
         return;
     }
 
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
+    currentAppearance = getStoredAppearance();
+
+    if (browserStorage()?.getItem('appearance') === null) {
+        storeAppearance('system');
         setCookie('appearance', 'system');
     }
 
-    currentAppearance = getStoredAppearance();
     applyTheme(currentAppearance);
 
     // Set up system theme change listener
@@ -102,7 +116,7 @@ export function useAppearance(): UseAppearanceReturn {
         currentAppearance = mode;
 
         // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
+        storeAppearance(mode);
 
         // Store in cookie for SSR...
         setCookie('appearance', mode);

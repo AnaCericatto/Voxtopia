@@ -2,6 +2,7 @@
 
 namespace App\Actions\Builds;
 
+use App\Enums\BuildVisibility;
 use App\Models\Build;
 use App\Support\Builds\BuildMaterials;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,8 @@ final class SaveBuild
      * @param  array<array{title: string, note?: string|null}>  $steps  any array: Laravel's `array` rule does not require a list
      * @param  int  $expectedVersion  the version the editor started from; a different one means the build was saved somewhere else since
      *
-     * @throws ValidationException when the build has a newer version than the editor knows
+     * @throws ValidationException when the build has a newer version than the editor knows, or when a shared build would be saved with
+     *                             no blocks (like sharing, it needs at least one)
      */
     public function handle(Build $build, string $title, array $data, array $steps, int $expectedVersion): Build
     {
@@ -28,10 +30,16 @@ final class SaveBuild
         $steps = array_values($steps);
 
         return DB::transaction(function () use ($build, $title, $clean, $steps, $expectedVersion): Build {
-            $current = $this->lockedVersion($build);
+            ['version' => $current, 'visibility' => $visibility] = $this->lockedState($build);
 
             if ($current !== $expectedVersion) {
                 throw ValidationException::withMessages(['version' => __('builds.conflict')]);
+            }
+
+            // Sharing an empty build is refused (ChangeSharing), so emptying a shared one is too.
+            // Both read the row under a lock, so neither can slip past the other.
+            if ($clean['blocks'] === [] && $visibility !== BuildVisibility::Private) {
+                throw ValidationException::withMessages(['data' => __('builds.save_empty_shared')]);
             }
 
             $build->fill(['title' => $title]);
@@ -50,15 +58,18 @@ final class SaveBuild
     }
 
     /**
-     * The stored version of the build. The row is locked until the transaction ends, so
-     * two saves at the same time cannot both pass the check. 0 when the row is gone: no
-     * editor ever starts from version 0, so that counts as a conflict.
+     * The stored version and visibility of the build. The row is locked until the transaction
+     * ends, so two saves at the same time cannot both pass the check, and a change of sharing
+     * waits for this save. Version 0 when the row is gone: no editor ever starts from version 0,
+     * so that counts as a conflict.
+     *
+     * @return array{version: int, visibility: BuildVisibility|null}
      */
-    private function lockedVersion(Build $build): int
+    private function lockedState(Build $build): array
     {
-        $version = Build::query()->whereKey($build->getKey())->lockForUpdate()->value('version');
+        $row = Build::query()->whereKey($build->getKey())->lockForUpdate()->first(['id', 'version', 'visibility']);
 
-        return is_numeric($version) ? (int) $version : 0;
+        return ['version' => $row === null ? 0 : $row->version, 'visibility' => $row?->visibility];
     }
 
     /**

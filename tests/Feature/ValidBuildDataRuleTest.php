@@ -2,13 +2,6 @@
 
 use App\Models\Piece;
 use App\Models\User;
-use App\Rules\ValidBuildData;
-use Illuminate\Support\Facades\Validator;
-
-function runRule(User $user, array $data, int $steps = 1): Illuminate\Validation\Validator
-{
-    return Validator::make(['data' => $data], ['data' => ['required', 'array', new ValidBuildData($user, $steps)]]);
-}
 
 it('accepts official, public and own pieces', function () {
     $user = User::factory()->create();

@@ -51,7 +51,8 @@ it('sends the security headers', function () {
     $response->assertHeader('X-Frame-Options', 'DENY')
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-        ->assertHeader('Permissions-Policy');
+        ->assertHeader('Permissions-Policy')
+        ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin');
 
     expect($response->headers->get('Content-Security-Policy'))
         ->toContain("default-src 'self'")
@@ -70,4 +71,35 @@ it('does not allow every site or eval for scripts', function () {
 
     // (While the Vite dev server runs, its own address is allowed too.)
     expect($match[1])->not->toContain('*')->not->toContain('unsafe-eval');
+});
+
+it('lets the browser load profile photos from where the avatar disk serves them', function () {
+    config(['filesystems.disks.public.url' => 'https://photos.example.com/storage']);
+
+    $policy = (string) $this->get(route('home'))->headers->get('Content-Security-Policy');
+
+    preg_match('/img-src ([^;]*)/', $policy, $match);
+
+    expect($match[1])->toContain("'self'")->toContain('https://photos.example.com')->not->toContain('*');
+});
+
+// --- sign-up and login pages ---
+
+it('limits how often one address can open the sign-up and login pages', function () {
+    foreach (range(1, 30) as $ignored) {
+        $this->get(route('register'));
+    }
+
+    $this->get(route('register'))->assertTooManyRequests();
+    $this->post(route('register.store'), registrationPayload())->assertTooManyRequests();
+});
+
+it('answers a 429 on a page with our own error page', function () {
+    Route::middleware('web')->get('/_test/slow', fn () => abort(429));
+
+    $this->get('/_test/slow')
+        ->assertStatus(429)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('error', false)
+            ->where('status', 429));
 });

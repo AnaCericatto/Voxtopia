@@ -17,6 +17,8 @@ type SceneCanvasProps = Omit<CanvasProps, 'camera' | 'frameloop' | 'dpr'> & {
 export function SceneCanvas({ cameraPosition, ...props }: SceneCanvasProps) {
     return (
         <Canvas
+            role="img"
+            aria-label="3D view of the build. Drag to turn it, scroll to zoom."
             {...props}
             frameloop="demand"
             dpr={[1, 2]}

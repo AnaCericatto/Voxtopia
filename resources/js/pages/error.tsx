@@ -23,6 +23,10 @@ const messages: Record<number, ErrorMessage> = {
         title: 'Page not found',
         text: 'This page does not exist, or it is not yours to see.',
     },
+    429: {
+        title: 'Slow down',
+        text: 'Too many requests in a short time. Wait a minute and try again.',
+    },
     503: {
         title: 'Back soon',
         text: 'Voxtopia is being updated. Try again in a minute.',

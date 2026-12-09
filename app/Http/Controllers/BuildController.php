@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Builds\ChangeSharing;
 use App\Actions\Builds\CopyBuild;
 use App\Actions\Builds\CreateBuild;
+use App\Actions\Builds\DeleteBuild;
 use App\Actions\Builds\SaveBuild;
 use App\Enums\BuildVisibility;
 use App\Http\Requests\StoreBuildRequest;
@@ -91,6 +92,8 @@ class BuildController extends Controller
     /** The way back after "Log in to copy": the build's page, where the person presses Copy. */
     public function startCopy(Build $build): RedirectResponse
     {
+        Gate::authorize('view', $build);
+
         return to_route('builds.show', $build);
     }
 
@@ -179,11 +182,11 @@ class BuildController extends Controller
         return back();
     }
 
-    public function destroy(Build $build): RedirectResponse
+    public function destroy(Build $build, DeleteBuild $deleteBuild): RedirectResponse
     {
         Gate::authorize('delete', $build);
 
-        $build->delete();
+        $deleteBuild->handle($build);
 
         return to_route('builds.index');
     }

@@ -137,6 +137,40 @@ it('lets an empty build stay private', function () {
         ->assertSessionHasNoErrors();
 });
 
+it('refuses to save an empty build while it is shared', function (string $visibility) {
+    $owner = User::factory()->create();
+    $build = sharedBuild($owner, $visibility);
+    $piece = $build->pieces()->firstOrFail();
+
+    $empty = savePayload($piece, [
+        'version' => $build->version,
+        'data' => buildData([], w: 16, h: 8, d: 16, palette: [$piece->id]),
+    ]);
+
+    $this->actingAs($owner)
+        ->put(route('builds.update', $build), $empty)
+        ->assertSessionHasErrors('data');
+
+    expect($build->fresh()->block_count)->toBe(3);
+})->with(['unlisted', 'public']);
+
+it('lets a private build be saved empty', function () {
+    $owner = User::factory()->create();
+    $build = sharedBuild($owner, 'private');
+    $piece = $build->pieces()->firstOrFail();
+
+    $empty = savePayload($piece, [
+        'version' => $build->version,
+        'data' => buildData([], w: 16, h: 8, d: 16, palette: [$piece->id]),
+    ]);
+
+    $this->actingAs($owner)
+        ->put(route('builds.update', $build), $empty)
+        ->assertSessionHasNoErrors();
+
+    expect($build->fresh()->block_count)->toBe(0);
+});
+
 // --- bad values ---
 
 it('refuses a bad payload', function (array $payload) {

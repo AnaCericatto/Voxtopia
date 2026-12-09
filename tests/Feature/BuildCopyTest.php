@@ -214,3 +214,14 @@ it('shows nothing for a build that is not a copy', function () {
     $this->get(route('builds.show', $build))
         ->assertInertia(fn (Assert $page) => $page->where('copiedFrom', null));
 });
+
+it('does not confirm that a private build exists through the way back after login', function () {
+    $private = sharedBuild(User::factory()->create(), 'private', allowCopy: true);
+    $missing = Build::factory()->make(['id' => '01aaaaaaaaaaaaaaaaaaaaaaaa']);
+
+    $me = $this->actingAs(User::factory()->create());
+
+    // The same answer for a build that exists and for one that does not.
+    $me->get(route('builds.copy.start', $private))->assertNotFound();
+    $me->get(route('builds.copy.start', $missing))->assertNotFound();
+});

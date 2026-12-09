@@ -17,7 +17,7 @@ test('profile information can be updated', function () {
 
     $response = $this
         ->actingAs($user)
-        ->patch(route('profile.update'), profilePayload());
+        ->patch(route('profile.update'), profilePayload(['current_password' => 'password']));
 
     $response
         ->assertSessionHasNoErrors()
@@ -36,7 +36,7 @@ test('email is stored in lowercase so the user can still log in', function () {
 
     $this
         ->actingAs($user)
-        ->patch(route('profile.update'), profilePayload(['email' => 'Test@Example.com']))
+        ->patch(route('profile.update'), profilePayload(['email' => 'Test@Example.com', 'current_password' => 'password']))
         ->assertSessionHasNoErrors();
 
     expect($user->refresh()->email)->toBe('test@example.com');
@@ -59,7 +59,7 @@ test('email must be unique regardless of case', function () {
     $response = $this
         ->actingAs($user)
         ->from(route('profile.edit'))
-        ->patch(route('profile.update'), profilePayload(['email' => 'Taken@Example.com']));
+        ->patch(route('profile.update'), profilePayload(['email' => 'Taken@Example.com', 'current_password' => 'password']));
 
     $response
         ->assertSessionHasErrors('email')
@@ -84,7 +84,7 @@ test('the username can be changed and is stored in lowercase', function () {
     $user = User::factory()->create(['username' => 'old_name']);
 
     $this->actingAs($user)
-        ->patch(route('profile.update'), profilePayload(['username' => 'New_Name']))
+        ->patch(route('profile.update'), profilePayloadFor($user, ['username' => 'New_Name']))
         ->assertSessionHasNoErrors();
 
     expect($user->refresh()->username)->toBe('new_name');
@@ -94,7 +94,7 @@ test('the own username can be sent again', function () {
     $user = User::factory()->create(['username' => 'same_name']);
 
     $this->actingAs($user)
-        ->patch(route('profile.update'), profilePayload(['username' => 'same_name']))
+        ->patch(route('profile.update'), profilePayloadFor($user, ['username' => 'same_name']))
         ->assertSessionHasNoErrors();
 });
 
@@ -123,13 +123,13 @@ test('the bio can be saved and cleared', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->patch(route('profile.update'), profilePayload(['bio' => 'I build castles.']))
+        ->patch(route('profile.update'), profilePayloadFor($user, ['bio' => 'I build castles.']))
         ->assertSessionHasNoErrors();
 
     expect($user->refresh()->bio)->toBe('I build castles.');
 
     $this->actingAs($user)
-        ->patch(route('profile.update'), profilePayload(['bio' => null]))
+        ->patch(route('profile.update'), profilePayloadFor($user, ['bio' => null]))
         ->assertSessionHasNoErrors();
 
     expect($user->refresh()->bio)->toBeNull();
@@ -139,14 +139,58 @@ test('the bio can have the maximum length but not one character more', function 
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->patch(route('profile.update'), profilePayload(['bio' => str_repeat('a', User::BIO_MAX_LENGTH)]))
+        ->patch(route('profile.update'), profilePayloadFor($user, ['bio' => str_repeat('a', User::BIO_MAX_LENGTH)]))
         ->assertSessionHasNoErrors();
 
     $this->actingAs($user)
-        ->patch(route('profile.update'), profilePayload(['bio' => str_repeat('a', User::BIO_MAX_LENGTH + 1)]))
+        ->patch(route('profile.update'), profilePayloadFor($user, ['bio' => str_repeat('a', User::BIO_MAX_LENGTH + 1)]))
         ->assertSessionHasErrors('bio');
 
     expect($user->refresh()->bio)->toHaveLength(User::BIO_MAX_LENGTH);
+});
+
+test('a new email address needs the current password', function () {
+    $user = User::factory()->create(['email' => 'old@example.com']);
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->patch(route('profile.update'), profilePayload(['email' => 'new@example.com']))
+        ->assertSessionHasErrors('current_password')
+        ->assertRedirect(route('profile.edit'));
+
+    expect($user->refresh()->email)->toBe('old@example.com');
+});
+
+test('a new email address is refused with the wrong password', function () {
+    $user = User::factory()->create(['email' => 'old@example.com']);
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->patch(route('profile.update'), profilePayload(['email' => 'new@example.com', 'current_password' => 'wrong-password']))
+        ->assertSessionHasErrors('current_password');
+
+    expect($user->refresh()->email)->toBe('old@example.com');
+});
+
+test('the rest of the profile can change without the password', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), profilePayload(['email' => $user->email, 'name' => 'New Name']))
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->name)->toBe('New Name');
+});
+
+test('a person with an unverified email can delete the account', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)
+        ->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('home'));
+
+    expect($user->fresh())->toBeNull();
 });
 
 test('user can delete their account', function () {

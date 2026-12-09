@@ -1,29 +1,7 @@
 <?php
 
-use App\Models\Build;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
-
-/** A user with a name, a username and a bio, as a profile shows them. */
-function ana(): User
-{
-    return User::factory()->create([
-        'name' => 'Ana Cericatto',
-        'username' => 'ana',
-        'bio' => 'I build small houses.',
-        'email' => 'secret@example.com',
-    ]);
-}
-
-/**
- * A build of this user with the given visibility, without going through the editor.
- *
- * @param  array<string, mixed>  $attributes
- */
-function profileBuild(User $user, string $visibility, array $attributes = []): Build
-{
-    return Build::factory()->for($user, 'owner')->create(['visibility' => $visibility] + $attributes);
-}
 
 // --- who can see it ---
 
@@ -139,14 +117,6 @@ it('tells when the person joined', function () {
 
 // --- the order ---
 
-/** Three public builds: oldest and most liked, middle, and newest and least liked. */
-function threeBuilds(User $user): void
-{
-    profileBuild($user, 'public', ['title' => 'Oldest', 'likes_count' => 9, 'created_at' => now()->subDays(3)]);
-    profileBuild($user, 'public', ['title' => 'Middle', 'likes_count' => 5, 'created_at' => now()->subDays(2)]);
-    profileBuild($user, 'public', ['title' => 'Newest', 'likes_count' => 1, 'created_at' => now()->subDay()]);
-}
-
 it('puts the newest first by default', function (string $url) {
     threeBuilds(ana());
 
@@ -200,4 +170,15 @@ it('shows the same page to its owner', function () {
     $this->actingAs($ana)->get(route('users.show', 'ana'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('builds', []));
+});
+
+it('answers 404 for a person who has not verified their email, except to that person', function () {
+    $user = ana();
+    $user->forceFill(['email_verified_at' => null])->save();
+
+    $this->get(route('users.show', 'ana'))->assertNotFound();
+
+    $this->actingAs(User::factory()->create())->get(route('users.show', 'ana'))->assertNotFound();
+
+    $this->actingAs($user)->get(route('users.show', 'ana'))->assertOk();
 });
