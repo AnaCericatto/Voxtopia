@@ -2,7 +2,9 @@ import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
+import { leavesEditor } from '@/lib/build/save';
 import type { EditorStore } from '@/lib/build/store';
+import { logout } from '@/routes';
 
 export function useUnsavedWarning(store: EditorStore): void {
     const dirty = useStore(store, (state) => state.dirty);
@@ -18,9 +20,15 @@ export function useUnsavedWarning(store: EditorStore): void {
 
         window.addEventListener('beforeunload', onBeforeUnload);
 
-        // Only page changes (GET). Saving is a PUT and must go through.
+        // Leaving the page (a GET, or signing out). Saving and sharing are PUT and PATCH on this
+        // page and must go through.
         const removeListener = router.on('before', (event) => {
-            if (event.detail.visit.method !== 'get') {
+            const { method, url } = event.detail.visit;
+
+            // `url` is a URL object in current Inertia; String() keeps this safe if it is a string.
+            const { pathname } = new URL(String(url), window.location.origin);
+
+            if (!leavesEditor(method, pathname, logout.url())) {
                 return;
             }
 

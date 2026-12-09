@@ -2,7 +2,12 @@ import { router } from '@inertiajs/react';
 import { useCallback, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import BuildController from '@/actions/App/Http/Controllers/BuildController';
-import { markSavedIfUnchanged, takeSnapshot } from '@/lib/build/save';
+import {
+    markSavedIfUnchanged,
+    saveFailure,
+    takeSnapshot,
+    versionAfterSave,
+} from '@/lib/build/save';
 import type { EditorStore } from '@/lib/build/store';
 
 export function useSaveBuild(
@@ -31,24 +36,22 @@ export function useSaveBuild(
             {
                 preserveScroll: true,
                 preserveState: true,
-                only: ['limits'],
+                only: ['limits', 'version'],
                 onSuccess: (page) => {
-                    version.current = page.props.version as number;
+                    version.current = versionAfterSave(
+                        page.props.version,
+                        version.current,
+                    );
                     markSavedIfUnchanged(store, snapshot);
                     toast.success('Build saved');
                 },
                 onError: (errors) => {
-                    toast.error(
-                        Object.values(errors)[0] ??
-                            'The build could not be saved.',
-                        // These messages say what to do next, so they stay long enough to read.
-                        {
-                            duration:
-                                errors.version || errors.request
-                                    ? 15000
-                                    : undefined,
-                        },
-                    );
+                    const failure = saveFailure(errors);
+
+                    // Some messages say what to do next, so they stay long enough to read.
+                    toast.error(failure.message, {
+                        duration: failure.long ? 15000 : undefined,
+                    });
                 },
                 onFinish: () => {
                     busy.current = false;
