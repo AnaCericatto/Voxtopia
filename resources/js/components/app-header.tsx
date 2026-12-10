@@ -172,6 +172,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                     <Button
                                         variant="ghost"
                                         className="size-10 rounded-full p-1"
+                                        aria-label="Account menu"
                                     >
                                         <UserAvatar user={user} />
                                     </Button>
