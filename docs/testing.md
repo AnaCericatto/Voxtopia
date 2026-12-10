@@ -14,6 +14,12 @@
 - Database rules: the CHECK constraints (`DatabaseConstraintsTest`), the cleanup of deleted builds (`BuildPruneTest`) and the seeder (`DatabaseSeederTest`).
 - Pure frontend rules: editor store and undo, picking, painting, save rules (`versionAfterSave`, `saveFailure`, `leavesEditor`), panels and appearance.
 
+## Browser tests (Playwright)
+
+-They sign up a person, build and save, and share a build, in a real browser against a throwaway copy of the app (port 8001, database `voxtopia_e2e`, mail in Mailpit).
+-One-time setup: `npx playwright install chromium`, `docker compose up -d`, `docker compose exec postgres createdb -U voxtopia voxtopia_e2e`.
+-Run: stop `composer dev` first (it blocks the tests), then `npm run e2e`. Use `npm run e2e:ui` to watch and debug. A failed run opens a report with a screenshot and a trace.
+
 ## Rules for writing tests
 - A test that expects a failure checks that nothing changed (the row, the file, the session), not only the status code.
 - One failing database statement per test: Postgres aborts the transaction after an error, so a second statement in the same test would fail for the wrong reason.
@@ -24,4 +30,3 @@
 ## Not done yet (plan)
 - **Coverage report.** Add a CI job with `pcov` (free) running `php artisan test --coverage`. Do not enforce a minimum at first; look at the numbers for a few weeks.
 - **React component tests.** Needs `jsdom` and `@testing-library/react`. First targets: `FormField` (error linked to the input), `useUnsavedWarning` (confirm on leave and on logout), `PasswordInput` (keyboard toggle).
-- **Browser tests** (Playwright) for the editor: place, undo, save, reload. Only after M3, when the editor stops changing.

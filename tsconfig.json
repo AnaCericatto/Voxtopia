@@ -6,6 +6,7 @@
         "moduleResolution": "bundler",
         "jsx": "react-jsx",
         "noEmit": true,
+        "types": ["node"],
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
         "paths": {
@@ -29,6 +30,8 @@
     "include": [
         "resources/js/**/*.ts",
         "resources/js/**/*.d.ts",
-        "resources/js/**/*.tsx"
+        "resources/js/**/*.tsx",
+        "e2e/**/*.ts",
+        "playwright.config.ts"
     ]
 }

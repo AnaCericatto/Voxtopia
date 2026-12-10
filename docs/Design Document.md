@@ -381,6 +381,7 @@ Rule: each feature PR includes its tests. CI must be green to merge. Helpers for
 | M1 | Pieces + editor parity | Official color cubes from the DB; editor, save and viewer work as in v1 (ported, in TS) |
 | M2 | Sharing | Visibility, copy, profiles, likes |
 | M2.1 | Demo deployment | A live demo on AWS (one EC2 server with Docker Compose, CloudFront for HTTPS, SES for e-mail). See `docs/deployment-demo.md` |
+| M2.2 | Browser tests | Playwright: sign up and verify the email (read from Mailpit), build and save, share and view as a guest. Runs on your computer and in CI |
 | M2.5 | AI + sign-in | AI photo to draft build (Python/FastAPI, cubes only), Google sign-in, passkeys. See `docs/m2.5-ai-and-sign-in.md` |
 | M3 | Discovery | Games, tags, search page |
 | M4 | Custom cubes | Upload textures, own pieces, publish pieces, fallback rule (R2) |

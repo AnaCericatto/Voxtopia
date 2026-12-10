@@ -4,6 +4,9 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Added
+- Browser tests with Playwright (M2.2), also run in CI.
+
 ## [1.1.0] - 2026-12-09
 M2: sharing, copying, likes, profiles and profile photos, plus two security and quality reviews.
 
