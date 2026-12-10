@@ -12,7 +12,4 @@ export const e2eEnv: Record<string, string> = {
     DB_DATABASE: 'voxtopia_e2e',
     CACHE_STORE: 'array',
     QUEUE_CONNECTION: 'sync',
-    // The built-in PHP server handles one request at a time unless told otherwise
-    // (not supported on Windows, where it is simply left out).
-    ...(process.platform === 'win32' ? {} : { PHP_CLI_SERVER_WORKERS: '4' }),
 };

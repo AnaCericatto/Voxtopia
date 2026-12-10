@@ -58,6 +58,7 @@ export default defineConfig({
         url: `${BASE_URL}/up`,
         reuseExistingServer: !isCI,
         timeout: 60_000,
+        gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
         env: e2eEnv,
         stdout: 'ignore',
         stderr: 'pipe',
