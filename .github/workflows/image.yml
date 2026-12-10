@@ -1,0 +1,46 @@
+name: image
+
+# Builds the image of the demo server and publishes it to the GitHub container registry.
+# It runs when a version is tagged (v1.1.0, ...) or when you start it by hand from the Actions tab.
+# The server then fetches it with:  docker compose pull && docker compose up -d
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/anacericatto/voxtopia
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # The token may publish packages in this job only.
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      - name: Build the image
+        run: docker build --tag "$IMAGE:latest" --tag "$IMAGE:${GITHUB_SHA}" .
+
+      - name: Publish the image
+        run: |
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:${GITHUB_SHA}"

@@ -5,6 +5,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\TrustCloudFront;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'limit.size' => LimitRequestSize::class,
             'noindex' => NoIndex::class,
         ]);
+        $middleware->prepend(TrustCloudFront::class);
+
         $middleware->authenticateSessions();
         $middleware->append(SecurityHeaders::class);
 

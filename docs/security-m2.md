@@ -53,10 +53,10 @@ and where a test proves it.
 - A person who changes their email is unverified until they confirm it, and their profile page answers 404 to others meanwhile.
 - **`script-src 'unsafe-inline'` stays in the content security policy.** The small script in `app.blade.php` that applies the theme before the page paints is inline. Without `'unsafe-inline'` it would be blocked and the page would flash. Risk: if an attacker ever got HTML into a page, an inline script would run. React escapes all text, so there is no such path today. Plan: a nonce (`Vite::useCspNonce()`) in M7 (see the design document, section 13).
 
-## For deployment (M10)
+## For the first deployment
 
 - Set `APP_DEBUG=false`, `APP_ENV=production` and an `APP_URL` that matches the address people use.
-- **Trusted proxies.** The app does not trust a proxy yet. Behind a load balancer every visitor would look like one address, and the per-address limits would count everyone together. Configure `trustProxies` with the host's range when we choose a host.
+- **Proxies.** The demo runs behind CloudFront. `TrustCloudFront` (`app/Http/Middleware/TrustCloudFront.php`) refuses requests without the secret header, makes the request HTTPS under the host from `APP_URL`, and reads the visitor's address from `CloudFront-Viewer-Address`. It ignores `X-Forwarded-For` because a visitor can forge it. A different host needs its own answer here (`trustProxies`) before the per-address limits mean anything.
 - **Request size.** `LimitRequestSize` runs after PHP has read the body, so it protects the validator, not memory. Set the real limit in the web server (`client_max_body_size` in nginx) and in `php.ini` (`post_max_size`), a little above `builds.limits.request_bytes`.
 - **Photos.** Serve `/storage` with `X-Content-Type-Options: nosniff`, and never run PHP from that folder. If the photos move to a bucket, set `AVATAR_DISK` and check the content security policy still allows the address. Run `php artisan storage:link` on every new server (`composer setup` does it).
 - **Scheduler.** Add a cron entry that runs `php artisan schedule:run` every minute. Without it, deleted builds are never removed for good (finding 18).
