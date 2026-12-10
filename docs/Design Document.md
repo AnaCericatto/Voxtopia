@@ -1,6 +1,6 @@
 # Voxtopia - Design Document
 
-Status: Work in progress (M0, M1 and M2 done, M2.5 next, see section 12).
+Status: Work in progress (M0, M1 and M2 done, M2.1 and M2.5 next, see section 12).
 Last edit: 09-12-2026
 
 ## 1. What is Voxtopia
@@ -380,12 +380,13 @@ Rule: each feature PR includes its tests. CI must be green to merge. Helpers for
 | M0 | Foundations | Repo, Docker + Postgres, CI, auth, layout, docs in place |
 | M1 | Pieces + editor parity | Official color cubes from the DB; editor, save and viewer work as in v1 (ported, in TS) |
 | M2 | Sharing | Visibility, copy, profiles, likes |
+| M2.1 | Demo deployment | A live demo on AWS (one EC2 server with Docker Compose, CloudFront for HTTPS, SES for e-mail). See `docs/deployment-demo.md` |
 | M2.5 | AI + sign-in | AI photo to draft build (Python/FastAPI, cubes only), Google sign-in, passkeys. See `docs/m2.5-ai-and-sign-in.md` |
 | M3 | Discovery | Games, tags, search page |
 | M4 | Custom cubes | Upload textures, own pieces, publish pieces, fallback rule (R2) |
 | M5 | Shapes | Templates (stairs, slab, roof, panel, post, fence, curved block), parameters, flips, material slots, shape mode in the Studio, official shapes |
 | M6 | Decor | Image items |
-| M7 | Hardening | Moderation, quotas, S3 storage, thumbnails, deploy |
+| M7 | Hardening | Moderation, quotas, S3 storage, thumbnails, real deployment (own domain, certificate, managed database, WAF) |
 | M8 | Shape modeler | Users assemble their own parts (box, wedge, cylinder, cone, profile) |
 | M9 | AI with shapes | Photo → shape plan → build, using cubes and shapes (extends M2.5) |
 
