@@ -37,3 +37,11 @@ studyDiary.md
 /test-results
 /playwright-report
 /blob-report
+
+# Demo deployment: keys, backups and server secrets never go in git
+/deploy/backups/
+backups/
+*.pem
+*.sql
+*.sql.gz
+photos-*.tar.gz
