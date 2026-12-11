@@ -1,7 +1,7 @@
 # Voxtopia - Design Document
 
-Status: Work in progress (M0, M1 and M2 done, M2.1 and M2.5 next, see section 12).
-Last edit: 09-12-2026
+Status: Work in progress (M0, M1 and M2 done, M2.2 done, M2.1 waiting for AWS, M3 and M2.5 next, see section 12).
+Last edit: 11-12-2026
 
 ## 1. What is Voxtopia
 A web app to **plan voxel builds in 2D and 3D, share them, and walk others through them step by step**. Builds can be for a specific game (Minecraft, Pokopia, ...) or general. People create their own **pieces** (blocks and items), keep them private or share them, and discover builds through search, tags and likes.
@@ -391,4 +391,4 @@ Rule: each feature PR includes its tests. CI must be green to merge. Helpers for
 | M8 | Shape modeler | Users assemble their own parts (box, wedge, cylinder, cone, profile) |
 | M9 | AI with shapes | Photo → shape plan → build, using cubes and shapes (extends M2.5) |
 
-**Progress.** M0 is done (tag v0.0.1). M1 is done (tag v1.0.0): official pieces, the build data format and its validation (PHP and TypeScript), the builds API, My builds and New build, and the editor with 3D and 2D plan views, tools, brushes, layers, steps, undo/redo, collapsible panels and Save, plus the viewer. M2 is done (tag v1.1.0): private, unlisted and public builds, copies with credit, likes, public profiles, profile photos, a trash with automatic cleanup, and two security and quality reviews (security headers, rate limits, session rules, accessibility, tests). M2.5 (AI photo to build, Google sign-in, passkeys) is next. Versions follow the milestones: M0 is v0.0.1, M1 is v1.0.0, M2 is v1.1.0.
+**Progress.** M0 is done (tag v0.0.1). M1 is done (tag v1.0.0): official pieces, the build data format and its validation (PHP and TypeScript), the builds API, My builds and New build, and the editor with 3D and 2D plan views, tools, brushes, layers, steps, undo/redo, collapsible panels and Save, plus the viewer. M2 is done (tag v1.1.0): private, unlisted and public builds, copies with credit, likes, public profiles, profile photos, a trash with automatic cleanup, and two security and quality reviews (security headers, rate limits, session rules, accessibility, tests). M2.2 is done: Playwright browser tests, also in CI. M2.1 (demo deployment) is built and running on the server; it waits for AWS to approve CloudFront and e-mail. M3 (games, tags, search) and M2.5 (AI photo to build, Google sign-in, passkeys) are next. Versions follow the milestones: M0 is v0.0.1, M1 is v1.0.0, M2 is v1.1.0.

@@ -5,7 +5,19 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 ## [Unreleased]
 
 ### Added
-- Browser tests with Playwright (M2.2), also run in CI.
+- Welcome page: colored cubes fall like rain from the top and stack along the bottom, across the whole width of the window at any size (the pile grows with the window). They fall once. Clicking a cube makes it and the cubes above it jump. With "reduce motion" on, the pile is just there
+- Demo deployment (M2.1): `deploy/` with the Compose file, `.env.example` and `backup.sh`, an `image` workflow that publishes `ghcr.io/anacericatto/voxtopia`, and `docs/deployment-demo.md`
+- Browser tests with Playwright (M2.2), also run in CI
+- A neo-brutalist logo and icons
+
+### Changed
+- The layout accepts `wide`, so a page can use the whole width of the window (the welcome page does)
+- `.gitignore` also keeps keys (`*.pem`), backups and database dumps out of git
+
+### Fixed
+- Guests see Log in and Register in the header on small screens (they were only in the menu)
+- `package-lock.json` was corrupted and made the image build fail; it is regenerated
+- The `image` workflow can publish the package (`packages: write`)
 
 ## [1.1.0] - 2026-12-09
 M2: sharing, copying, likes, profiles and profile photos, plus two security and quality reviews.
