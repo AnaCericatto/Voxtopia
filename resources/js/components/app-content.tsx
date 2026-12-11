@@ -1,9 +1,25 @@
 import type { ComponentProps } from 'react';
 
-export function AppContent({ children, ...props }: ComponentProps<'main'>) {
+import { cn } from '@/lib/utils';
+
+type AppContentProps = ComponentProps<'main'> & {
+    /** Use the whole width of the window, not the usual maximum width. */
+    wide?: boolean;
+};
+
+export function AppContent({
+    children,
+    wide = false,
+    className,
+    ...props
+}: AppContentProps) {
     return (
         <main
-            className="mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl"
+            className={cn(
+                'mx-auto flex h-full w-full flex-1 flex-col gap-4 rounded-xl',
+                !wide && 'max-w-7xl',
+                className,
+            )}
             {...props}
         >
             {children}

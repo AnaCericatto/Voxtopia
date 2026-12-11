@@ -55,44 +55,46 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                 <div className="mx-auto flex h-16 items-center px-4 md:max-w-7xl">
                     {/* Mobile menu */}
                     <div className="lg:hidden">
-                        <Sheet>
-                            <SheetTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="mr-2 h-[34px] w-[34px]"
-                                    aria-label="Open menu"
+                        <div className="lg:hidden">
+                            <Sheet>
+                                <SheetTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="mr-2 h-[34px] w-[34px]"
+                                        aria-label="Open menu"
+                                    >
+                                        <Menu className="h-5 w-5" />
+                                    </Button>
+                                </SheetTrigger>
+                                <SheetContent
+                                    side="left"
+                                    className="flex h-full w-64 flex-col items-stretch bg-card"
                                 >
-                                    <Menu className="h-5 w-5" />
-                                </Button>
-                            </SheetTrigger>
-                            <SheetContent
-                                side="left"
-                                className="flex h-full w-64 flex-col items-stretch bg-card"
-                            >
-                                <SheetTitle className="sr-only">
-                                    Navigation menu
-                                </SheetTitle>
-                                <SheetHeader className="flex justify-start text-left">
-                                    <AppLogoIcon className="size-9" />
-                                </SheetHeader>
-                                <div className="flex flex-col space-y-4 p-4 text-sm">
-                                    <Link href={home()} className="font-medium">
-                                        Home
-                                    </Link>
-                                    {navItems.map((item) => (
-                                        <Link
-                                            key={item.title}
-                                            href={item.href}
-                                            className="flex items-center space-x-2 font-medium"
-                                        >
-                                            {item.icon && (
-                                                <item.icon className="h-5 w-5" />
-                                            )}
-                                            <span>{item.title}</span>
+                                    <SheetTitle className="sr-only">
+                                        Navigation menu
+                                    </SheetTitle>
+                                    <SheetHeader className="flex justify-start text-left">
+                                        <AppLogoIcon className="size-9" />
+                                    </SheetHeader>
+                                    <div className="flex flex-col space-y-4 p-4 text-sm">
+                                        <Link href={home()} className="font-medium">
+                                            Home
                                         </Link>
-                                    ))}
-                                    {isGuest && (
+                                        {navItems.map((item) => (
+                                            <Link
+                                                key={item.title}
+                                                href={item.href}
+                                                className="flex items-center space-x-2 font-medium"
+                                            >
+                                                {item.icon && (
+                                                    <item.icon className="h-5 w-5" />
+                                                )}
+                                                <span>{item.title}</span>
+                                            </Link>
+                                        ))}
+
+                                        {isGuest && (
                                         <>
                                             <Link
                                                 href={login()}
@@ -108,9 +110,10 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                             </Link>
                                         </>
                                     )}
-                                </div>
-                            </SheetContent>
-                        </Sheet>
+                                    </div>
+                                </SheetContent>
+                            </Sheet>
+                        </div>
                     </div>
 
                     <Link
@@ -158,7 +161,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
                     <div className="ml-auto flex items-center space-x-2">
                         {isGuest ? (
-                            <div className="hidden items-center space-x-2 lg:flex">
+                            <div className="flex items-center space-x-2">
                                 <Button asChild variant="ghost">
                                     <Link href={login()}>Log in</Link>
                                 </Button>
