@@ -78,7 +78,10 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                         <AppLogoIcon className="size-9" />
                                     </SheetHeader>
                                     <div className="flex flex-col space-y-4 p-4 text-sm">
-                                        <Link href={home()} className="font-medium">
+                                        <Link
+                                            href={home()}
+                                            className="font-medium"
+                                        >
                                             Home
                                         </Link>
                                         {navItems.map((item) => (
@@ -95,21 +98,21 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                         ))}
 
                                         {isGuest && (
-                                        <>
-                                            <Link
-                                                href={login()}
-                                                className="font-medium"
-                                            >
-                                                Log in
-                                            </Link>
-                                            <Link
-                                                href={register()}
-                                                className="font-medium"
-                                            >
-                                                Register
-                                            </Link>
-                                        </>
-                                    )}
+                                            <>
+                                                <Link
+                                                    href={login()}
+                                                    className="font-medium"
+                                                >
+                                                    Log in
+                                                </Link>
+                                                <Link
+                                                    href={register()}
+                                                    className="font-medium"
+                                                >
+                                                    Register
+                                                </Link>
+                                            </>
+                                        )}
                                     </div>
                                 </SheetContent>
                             </Sheet>
