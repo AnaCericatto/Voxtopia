@@ -4,6 +4,8 @@ import type { BreadcrumbItem } from '@/types/navigation';
 export type AppLayoutProps = {
     children: ReactNode;
     breadcrumbs?: BreadcrumbItem[];
+    /** Use the whole width of the window, not the usual maximum width. */
+    wide?: boolean;
 };
 
 export type FlashToast = {

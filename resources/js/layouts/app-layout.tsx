@@ -6,11 +6,12 @@ import type { AppLayoutProps } from '@/types';
 export default function AppLayout({
     children,
     breadcrumbs = [],
+    wide = false,
 }: AppLayoutProps) {
     return (
         <AppShell>
             <AppHeader breadcrumbs={breadcrumbs} />
-            <AppContent>{children}</AppContent>
+            <AppContent wide={wide}>{children}</AppContent>
         </AppShell>
     );
 }
