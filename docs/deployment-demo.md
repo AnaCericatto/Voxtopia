@@ -111,6 +111,7 @@ docker compose run --rm --no-deps app php artisan key:generate --show   # paste 
 docker compose up -d
 docker compose ps               # app and postgres should become "healthy"
 docker compose exec app php artisan db:seed --class=OfficialPiecesSeeder --force
+docker compose exec app php artisan db:seed --class=GameSeeder --force
 ```
 
 The first start runs the migrations by itself. The seeder creates the official color pieces and is safe to run again.

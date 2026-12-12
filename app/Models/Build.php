@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
 /**
- * Only the title is user-editable. user_id, visibility, allow_copy, forked_from_id, data, block_count and likes_count are written by
+ * Only the title is user-editable. user_id, visibility, allow_copy, forked_from_id, data, game_id, block_count and likes_count are written by
  * actions, never by mass assignment.
  *
  * @phpstan-type BuildData array{
@@ -41,6 +41,7 @@ use Illuminate\Support\Collection;
  * @property CarbonInterface|null $updated_at
  * @property CarbonInterface|null $deleted_at
  * @property string|null $forked_from_id
+ * @property string|null $game_id
  */
 #[Fillable(['title'])]
 class Build extends Model
@@ -109,6 +110,16 @@ class Build extends Model
     public function pieces(): BelongsToMany
     {
         return $this->belongsToMany(Piece::class, 'build_pieces')->withPivot('count');
+    }
+
+    /**
+     * The game the build is for. Null means "general / any game".
+     *
+     * @return BelongsTo<Game, $this>
+     */
+    public function game(): BelongsTo
+    {
+        return $this->belongsTo(Game::class);
     }
 
     /**

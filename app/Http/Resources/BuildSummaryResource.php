@@ -24,6 +24,10 @@ class BuildSummaryResource extends JsonResource
             'visibility' => $this->visibility->value,
             'block_count' => $this->block_count,
             'likes_count' => $this->likes_count,
+            'game' => $this->whenLoaded('game', fn () => $this->game === null ? null : [
+                'name' => $this->game->name,
+                'slug' => $this->game->slug,
+            ]),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

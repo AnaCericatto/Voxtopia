@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Builds\ChangeGame;
 use App\Actions\Builds\ChangeSharing;
 use App\Actions\Builds\CopyBuild;
 use App\Actions\Builds\CreateBuild;
@@ -9,12 +10,15 @@ use App\Actions\Builds\DeleteBuild;
 use App\Actions\Builds\SaveBuild;
 use App\Enums\BuildVisibility;
 use App\Http\Requests\StoreBuildRequest;
+use App\Http\Requests\UpdateBuildGameRequest;
 use App\Http\Requests\UpdateBuildRequest;
 use App\Http\Requests\UpdateBuildSharingRequest;
 use App\Http\Resources\BuildResource;
 use App\Http\Resources\BuildSummaryResource;
+use App\Http\Resources\GameResource;
 use App\Http\Resources\PieceResource;
 use App\Models\Build;
+use App\Models\Game;
 use App\Models\Piece;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +42,8 @@ class BuildController extends Controller
 
         // Not the `data` column: it can weigh half a megabyte per build.
         $builds = $user->builds()
-            ->select(['id', 'user_id', 'title', 'visibility', 'block_count', 'likes_count', 'created_at', 'updated_at'])
+            ->select(['id', 'user_id', 'title', 'visibility', 'block_count', 'likes_count', 'game_id', 'created_at', 'updated_at'])
+            ->with('game:id,name,slug')
             ->latest()
             ->orderByDesc('id')
             ->get();
@@ -46,6 +51,7 @@ class BuildController extends Controller
         return Inertia::render('builds/index', [
             'builds' => BuildSummaryResource::collection($builds),
             'limits' => config('builds.limits'),
+            'games' => GameResource::collection(Game::query()->orderBy('name')->get()),
         ]);
     }
 
@@ -61,6 +67,7 @@ class BuildController extends Controller
             $request->integer('size.w'),
             $request->integer('size.h'),
             $request->integer('size.d'),
+            $request->filled('game_id') ? $request->string('game_id')->toString() : null,
         );
 
         return to_route('builds.edit', $build);
@@ -106,7 +113,7 @@ class BuildController extends Controller
     {
         Gate::authorize('view', $build);
 
-        $build->load(['steps', 'pieces', 'owner', 'forkedFrom.owner']);
+        $build->load(['steps', 'pieces', 'owner', 'forkedFrom.owner', 'game']);
 
         // A build always has an author (user_id is required and builds go with their user),
         // but the relation type allows null, so a missing one counts as a missing build.
@@ -153,6 +160,7 @@ class BuildController extends Controller
             ),
             'limits' => config('builds.limits'),
             'version' => $build->version,
+            'games' => GameResource::collection(Game::query()->orderBy('name')->get()),
         ]);
     }
 
@@ -178,6 +186,14 @@ class BuildController extends Controller
             $request->filled('visibility') ? BuildVisibility::from($request->string('visibility')->toString()) : null,
             $request->filled('allow_copy') ? $request->boolean('allow_copy') : null,
         );
+
+        return back();
+    }
+
+    /** The game picker of the editor: the game this build is for, or none. Like sharing, it is saved at once. */
+    public function updateGame(UpdateBuildGameRequest $request, Build $build, ChangeGame $changeGame): RedirectResponse
+    {
+        $changeGame->handle($build, $request->filled('game_id') ? $request->string('game_id')->toString() : null);
 
         return back();
     }
