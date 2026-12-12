@@ -56,6 +56,7 @@ it('asks for a verified email wherever people make or upload things', function (
     'builds.update',
     'builds.copy',
     'builds.sharing.update',
+    'builds.game.update',
     'builds.like.update',
     'avatar.store',
 ]);

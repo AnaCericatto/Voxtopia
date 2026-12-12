@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(OfficialPiecesSeeder::class);
+        $this->call(GameSeeder::class);
 
         if (app()->environment('local')) {
             User::factory()->create([

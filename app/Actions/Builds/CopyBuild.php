@@ -37,6 +37,7 @@ final class CopyBuild
             $copy->visibility = BuildVisibility::Private;
             $copy->allow_copy = false;
             $copy->forked_from_id = $source->id;
+            $copy->game_id = $source->game_id;
             $copy->data = $source->data;
             $copy->block_count = $source->block_count;
             $copy->save();

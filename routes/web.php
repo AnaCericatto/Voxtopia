@@ -63,6 +63,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('builds/{build}/sharing', [BuildController::class, 'updateSharing'])
         ->middleware('throttle:build-sharing')
         ->name('builds.sharing.update');
+
+    // Which game the build is for. Saved at once, like sharing, and not part of Save.
+    Route::patch('builds/{build}/game', [BuildController::class, 'updateGame'])
+        ->middleware('throttle:build-writes')
+        ->name('builds.game.update');
 });
 
 require __DIR__.'/settings.php';

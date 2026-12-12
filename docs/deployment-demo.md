@@ -149,6 +149,7 @@ docker compose pull
 docker compose up -d
 docker compose ps               # app and postgres should become "healthy"
 docker compose exec app php artisan db:seed --class=OfficialPiecesSeeder --force
+docker compose exec app php artisan db:seed --class=GameSeeder --force
 mkdir -p backups && chmod 700 backups
 ```
 
