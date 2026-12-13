@@ -55,6 +55,26 @@ export type BuildLimits = {
     step_note: number;
 };
 
+/** A game a build can be for (GameResource). */
+export type Game = {
+    id: string;
+    name: string;
+    slug: string;
+};
+
+/** A tag as it is shown on a build (TagResource). */
+export type BuildTag = {
+    name: string;
+    slug: string;
+};
+
+/** How many tags a build can have and how long one can be (the Tag model). */
+export type TagLimits = {
+    count: number;
+    min: number;
+    max: number;
+};
+
 /** A whole build (BuildResource), for the editor and the viewer. */
 export type Build = {
     id: string;
@@ -62,6 +82,9 @@ export type Build = {
     visibility: BuildVisibility;
     allow_copy: boolean;
     block_count: number;
+    game_id: string | null;
+    game?: Pick<Game, 'name' | 'slug'> | null;
+    tags?: BuildTag[];
     data: BuildData;
     steps: BuildStep[];
     created_at: string;
@@ -97,7 +120,10 @@ export type BuildOrigin = {
 };
 
 /** A row of "My builds" (BuildSummaryResource): no data, no steps. */
-export type BuildSummary = Omit<Build, 'data' | 'steps' | 'allow_copy'> & {
+export type BuildSummary = Omit<
+    Build,
+    'data' | 'steps' | 'allow_copy' | 'game_id'
+> & {
     likes_count: number;
 };
 

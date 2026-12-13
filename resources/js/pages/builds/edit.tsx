@@ -4,7 +4,14 @@ import { BuildOpenError } from '@/components/builds/build-open-error';
 import { BuildBar } from '@/components/editor/build-bar';
 import { EditorWorkspace } from '@/components/editor/editor-workspace';
 import { openBuild } from '@/lib/build/open';
-import type { Build, BuildLimits, PieceDescriptor } from '@/types';
+import type {
+    Build,
+    BuildLimits,
+    PieceDescriptor,
+    BuildTag,
+    Game,
+    TagLimits,
+} from '@/types';
 
 type EditBuildProps = {
     build: Build;
@@ -14,6 +21,9 @@ type EditBuildProps = {
     officialPieces: PieceDescriptor[];
     limits: BuildLimits;
     version: number;
+    games: Game[];
+    tags: BuildTag[];
+    tagLimits: TagLimits;
 };
 
 function EditBuild({
@@ -22,6 +32,9 @@ function EditBuild({
     officialPieces,
     limits,
     version,
+    games,
+    tags,
+    tagLimits,
 }: EditBuildProps) {
     // The store is made once, when the page opens. After that the editor owns the build;
     // the `build` prop is only the starting point (saving does not replace it).
@@ -50,6 +63,10 @@ function EditBuild({
                 maxTitle={limits.title}
                 visibility={build.visibility}
                 allowCopy={build.allow_copy}
+                games={games}
+                gameId={build.game_id}
+                tags={tags}
+                tagLimits={tagLimits}
             />
 
             <div className="relative min-h-0 flex-1">

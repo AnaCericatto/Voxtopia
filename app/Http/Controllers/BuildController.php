@@ -19,9 +19,11 @@ use App\Http\Resources\BuildResource;
 use App\Http\Resources\BuildSummaryResource;
 use App\Http\Resources\GameResource;
 use App\Http\Resources\PieceResource;
+use App\Http\Resources\TagResource;
 use App\Models\Build;
 use App\Models\Game;
 use App\Models\Piece;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -152,7 +154,7 @@ class BuildController extends Controller
     {
         Gate::authorize('update', $build);
 
-        $build->load(['steps', 'tags']);
+        $build->load(['steps']);
 
         return Inertia::render('builds/edit', [
             'build' => new BuildResource($build),
@@ -163,6 +165,8 @@ class BuildController extends Controller
             'limits' => config('builds.limits'),
             'version' => $build->version,
             'games' => GameResource::collection(Game::query()->orderBy('name')->get()),
+            'tags' => fn () => TagResource::collection($build->tags()->get()),
+            'tagLimits' => ['count' => Tag::MAX_PER_BUILD, 'min' => Tag::MIN_LENGTH, 'max' => Tag::MAX_LENGTH],
         ]);
     }
 
