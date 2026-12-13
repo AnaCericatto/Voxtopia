@@ -99,7 +99,8 @@ erDiagram
   PIECES ||--o{ PIECE_MATERIALS : has
   PIECES |o--o{ PIECES : "previous version of"
   MEDIA ||--o{ PIECE_MATERIALS : "image for"
-  TAGS ||--o{ TAGGABLES : "applied through"
+  BUILDS ||--o{ BUILD_TAG : has
+  TAGS ||--o{ BUILD_TAG : "applied through"
 
   USERS {
     ulid id PK
@@ -181,10 +182,9 @@ erDiagram
     string name
     string slug UK
   }
-  TAGGABLES {
+  BUILD_TAG {
     ulid tag_id FK
-    ulid taggable_id
-    string taggable_type "morph alias"
+    ulid build_id FK
   }
   LIKES {
     ulid user_id FK
@@ -194,7 +194,7 @@ erDiagram
 ```
 
 Notes
-- `TAGGABLES` is polymorphic (builds and pieces); the diagram cannot show that. The type column stores a morph alias (`build`, `piece`), never a class name.
+- Tags are applied to builds through BUILD_TAG, a plain table with real foreign keys, so deleting a build or a user removes its rows in the database. Pieces get their own table (PIECE_TAG) when they become taggable, so a polymorphic table is not used.
 - `game_id` is nullable everywhere: empty means "general / any game".
 - `users.username`: 3-30 characters, lowercase letters, digits and `_`, stored lowercase and unique, some names reserved (`admin`, `settings`, ...). It becomes the profile URL `/u/{username}`. `name` is the display name. `bio` is optional, 280 characters, plain text.
 - Enum-typed columns show the PHP enum name in quotes (see 5.2).
@@ -231,7 +231,7 @@ Each enum has a mirrored TypeScript union in `resources/js/types`, and a test ke
 | `ImageMime` | `media.mime` | image/png, image/jpeg, image/webp |
 
 Pieces and builds have **separate** visibility enums on purpose: a piece can never be "unlisted", and separate types make that state impossible to represent.
-`games` and `tags` are tables, not enums, because they grow at runtime. `taggables.taggable_type` uses a Laravel morph map.
+`games` and `tags` are tables, not enums, because they grow at runtime.
 
 ### 5.3 Build data format (version 1)
 
@@ -331,7 +331,7 @@ A dedicated screen with a live 3D preview next to the form, so the author sees t
 Search page filters: `q` (title), `author`, `tags[]`, `game`. Sort: newest, most liked, most blocks. Paginated.
 Start with SQL (indexes on `visibility + created_at`, `+ likes_count`, `+ block_count`, `game_id`; `pg_trgm` for fuzzy titles).
 Adopt a search engine (Meilisearch / Typesense) only if measured need appears.
-Tags are lowercase slugs, capped per item, user-created.
+Tags are lowercase slugs, capped per item, user-created. A tag is 2 to 30 characters; a build has at most 8. Unused tags are removed after a day by model:prune.
 
 ## 9. Uploads and safety
 

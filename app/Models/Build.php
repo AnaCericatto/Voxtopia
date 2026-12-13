@@ -113,6 +113,16 @@ class Build extends Model
     }
 
     /**
+     * The tags of the build, by name. Set them with ChangeTags, which makes the ones that do not exist yet.
+     *
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'build_tag')->orderBy('tags.name');
+    }
+
+    /**
      * The game the build is for. Null means "general / any game".
      *
      * @return BelongsTo<Game, $this>

@@ -68,6 +68,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('builds/{build}/game', [BuildController::class, 'updateGame'])
         ->middleware('throttle:build-writes')
         ->name('builds.game.update');
+
+    // The tags of the build, all at once. Saved at once too, and not part of Save.
+    Route::put('builds/{build}/tags', [BuildController::class, 'updateTags'])
+        ->middleware('throttle:build-writes')
+        ->name('builds.tags.update');
 });
 
 require __DIR__.'/settings.php';
