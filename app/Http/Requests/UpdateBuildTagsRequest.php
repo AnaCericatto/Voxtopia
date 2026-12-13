@@ -31,6 +31,19 @@ class UpdateBuildTagsRequest extends FormRequest
         }
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'tags.max' => 'A build can have at most :max tags.',
+            'tags.*.required' => 'A tag needs letters or numbers.',
+            'tags.*.string' => 'A tag needs letters or numbers.',
+            'tags.*.regex' => 'A tag needs letters or numbers.',
+            'tags.*.min' => 'A tag needs at least :min characters.',
+            'tags.*.max' => 'A tag can have at most :max characters.',
+        ];
+    }
+
     /**
      * `present` means the field must be sent, and it may be an empty list: that is how all the tags
      * are removed, and a request with no `tags` at all is a mistake, not a choice.

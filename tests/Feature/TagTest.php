@@ -235,14 +235,15 @@ it('gives My builds an empty list for a build without tags', function () {
         ->assertInertia(fn (Assert $page) => $page->where('builds.0.tags', []));
 });
 
-it('gives the editor the tags of the build', function () {
+it('gives the editor the tags of the build, and the limits for them', function () {
     [$user, , $build] = userWithSavedBuild();
     app(ChangeTags::class)->handle($build, ['castle']);
 
     $this->actingAs($user)->get(route('builds.edit', $build))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('build.tags', 1)
-            ->where('build.tags.0.slug', 'castle'));
+            ->has('tags', 1)
+            ->where('tags.0.slug', 'castle')
+            ->where('tagLimits', ['count' => Tag::MAX_PER_BUILD, 'min' => Tag::MIN_LENGTH, 'max' => Tag::MAX_LENGTH]));
 });
 
 it('shows the tags in the viewer, also to a guest', function () {
