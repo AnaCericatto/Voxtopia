@@ -2,7 +2,6 @@
 
 use App\Models\Piece;
 use App\Models\User;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -44,8 +43,8 @@ it('hides a private piece from other users', function () {
 it('does not allow two official pieces with the same name', function () {
     Piece::factory()->official()->create(['name' => 'Stone']);
 
-    expect(fn () => Piece::factory()->official()->create(['name' => 'Stone']))
-        ->toThrow(QueryException::class);
+    expect(databaseErrorOf(fn () => Piece::factory()->official()->create(['name' => 'Stone'])))
+        ->toBe(DB_UNIQUE);
 });
 
 it('allows the same name for pieces that are not official', function () {
@@ -73,7 +72,7 @@ it('rejects invalid values at the database level', function (array $override) {
         'updated_at' => now(),
     ], $override);
 
-    expect(fn () => DB::table('pieces')->insert($row))->toThrow(QueryException::class);
+    expect(databaseErrorOf(fn () => DB::table('pieces')->insert($row)))->toBe(DB_CHECK);
 })->with([
     'unknown kind' => [['kind' => 'banana']],
     'unlisted piece' => [['visibility' => 'unlisted']],

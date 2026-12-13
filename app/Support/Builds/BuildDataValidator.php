@@ -10,7 +10,9 @@ use App\Enums\BuildDataError;
  * by the ValidBuildData rule, because that needs the database.
  *
  * The TypeScript validator in the editor must behave the same. Both run the
- * shared vectors in tests/fixtures/build-validation.json.
+ * shared vectors in tests/fixtures/build-validation.json. One difference is on purpose: a whole
+ * number written with a decimal point (1.0) is a float in PHP and is refused here. JavaScript
+ * cannot see that difference, so only this side has the rule (docs/build-format.md).
  */
 final class BuildDataValidator
 {

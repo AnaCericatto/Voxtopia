@@ -61,7 +61,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v2
-          coverage: none
+          coverage: ${{ matrix.php == '8.5' && 'pcov' || 'none' }}
           extensions: pdo_pgsql, pgsql
 
       - name: Setup Node
@@ -75,3 +75,7 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+      - name: PHP test coverage
+        if: matrix.php == '8.5'
+        run: php artisan test --coverage

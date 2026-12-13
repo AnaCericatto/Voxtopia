@@ -99,9 +99,5 @@ it('keeps the page out of search engines', function (string $visibility) {
 it('limits how often a visitor can open builds', function () {
     $build = sharedBuild(User::factory()->create());
 
-    foreach (range(1, 60) as $ignored) {
-        $this->get(route('builds.show', $build));
-    }
-
-    $this->get(route('builds.show', $build))->assertTooManyRequests();
+    assertLimitedAfter(60, fn () => $this->get(route('builds.show', $build)));
 });

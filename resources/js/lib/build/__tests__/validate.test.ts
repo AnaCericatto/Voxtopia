@@ -90,7 +90,7 @@ describe('limits that are built in code', () => {
         ]);
     });
 
-    it('reports at most 10 problems', () => {
+    it('reports at most 10 problems by default', () => {
         const blocks = Array.from({ length: 12 }, () => [99, 0, 0, 0, 0, 0]);
 
         const violations = validateBuildData(dataWith(blocks), 1, limits);
@@ -99,6 +99,18 @@ describe('limits that are built in code', () => {
         expect(violations[9]).toEqual({
             code: 'block_out_of_bounds',
             index: 9,
+        });
+    });
+
+    it('reports at most the number of problems it is given', () => {
+        const blocks = Array.from({ length: 12 }, () => [99, 0, 0, 0, 0, 0]);
+
+        const violations = validateBuildData(dataWith(blocks), 1, limits, 3);
+
+        expect(violations).toHaveLength(3);
+        expect(violations[2]).toEqual({
+            code: 'block_out_of_bounds',
+            index: 2,
         });
     });
 

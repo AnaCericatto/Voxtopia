@@ -7,7 +7,7 @@
 
 it('refuses a save that is bigger than the limit, and saves nothing', function () {
     [$user, $piece, $build] = userWithSavedBuild();
-    $titleBefore = $build->title;
+    $before = buildSnapshot($build);
 
     config(['builds.limits.request_bytes' => 50]);
 
@@ -15,7 +15,7 @@ it('refuses a save that is bigger than the limit, and saves nothing', function (
         ->putJson(route('builds.update', $build), savePayload($piece, ['title' => 'Too big']))
         ->assertStatus(413);
 
-    expect($build->fresh()?->title)->toBe($titleBefore);
+    expect(buildSnapshot($build))->toBe($before);
 });
 
 it('tells the editor what happened and keeps its work, when the save is too big', function () {
@@ -38,10 +38,13 @@ it('tells the editor what happened and keeps its work, when the save is too big'
 
 it('lets a save through when it is under the limit', function () {
     [$user, $piece, $build] = userWithSavedBuild();
+    $before = buildSnapshot($build);
 
     $this->actingAs($user)
         ->putJson(route('builds.update', $build), savePayload($piece, ['version' => $build->version, 'title' => 'Fits']))
         ->assertSessionHasNoErrors();
 
-    expect($build->fresh()?->title)->toBe('Fits');
+    expect($build->fresh()?->title)->toBe('Fits')
+        // Proves the snapshot can see a change: the tests above would pass for the wrong reason if it could not.
+        ->and(buildSnapshot($build))->not->toBe($before);
 });

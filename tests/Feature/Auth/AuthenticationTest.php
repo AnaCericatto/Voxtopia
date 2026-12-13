@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
@@ -23,8 +22,6 @@ test('users can authenticate using the login screen', function () {
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
     useTwoFactorWithConfirmation();
 
     $user = User::factory()->withTwoFactor()->create();
@@ -71,4 +68,17 @@ test('users are rate limited', function () {
     ]);
 
     $response->assertTooManyRequests();
+});
+
+test('the code can be tried only five times a minute', function () {
+    useTwoFactorWithConfirmation();
+    [$user, $secret] = twoFactorUser();
+
+    passwordStep($user);
+
+    assertLimitedAfter(5, fn () => $this->post(route('two-factor.login.store'), ['code' => wrongTwoFactorCode($secret)]));
+
+    // Even the right code is refused once the limit is reached.
+    $this->post(route('two-factor.login.store'), ['code' => twoFactorCode($secret)])->assertTooManyRequests();
+    $this->assertGuest();
 });

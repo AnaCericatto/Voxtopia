@@ -135,6 +135,9 @@ it('lets an empty build stay private', function () {
     $this->actingAs($user)
         ->patch(route('builds.sharing.update', $build), sharingPayload(['visibility' => 'private', 'allow_copy' => true]))
         ->assertSessionHasNoErrors();
+
+    expect($build->fresh()->visibility)->toBe(BuildVisibility::Private)
+        ->and($build->fresh()->allow_copy)->toBeTrue();
 });
 
 it('refuses to save an empty build while it is shared', function (string $visibility) {
@@ -173,19 +176,19 @@ it('lets a private build be saved empty', function () {
 
 // --- bad values ---
 
-it('refuses a bad payload', function (array $payload) {
+it('refuses a bad payload', function (array $payload, string $field) {
     [$user, , $build] = userWithSavedBuild();
 
     $this->actingAs($user)
         ->patch(route('builds.sharing.update', $build), $payload)
-        ->assertSessionHasErrors();
+        ->assertSessionHasErrors($field);
 
     expect($build->fresh()->visibility)->toBe(BuildVisibility::Private);
 })->with([
-    'unknown visibility' => [['visibility' => 'secret', 'allow_copy' => false]],
-    'nothing sent' => [[]],
-    'only empty values' => [['visibility' => null, 'allow_copy' => null]],
-    'allow_copy is not a boolean' => [['visibility' => 'public', 'allow_copy' => 'maybe']],
+    'unknown visibility' => [['visibility' => 'secret', 'allow_copy' => false], 'visibility'],
+    'nothing sent' => [[], 'visibility'],
+    'only empty values' => [['visibility' => null, 'allow_copy' => null], 'visibility'],
+    'allow_copy is not a boolean' => [['visibility' => 'public', 'allow_copy' => 'maybe'], 'allow_copy'],
 ]);
 
 it('ignores any other field', function () {
@@ -206,9 +209,5 @@ it('ignores any other field', function () {
 it('limits how often it can be changed', function () {
     [$user, , $build] = userWithSavedBuild();
 
-    foreach (range(1, 20) as $ignored) {
-        $this->actingAs($user)->patch(route('builds.sharing.update', $build), sharingPayload());
-    }
-
-    $this->actingAs($user)->patch(route('builds.sharing.update', $build), sharingPayload())->assertTooManyRequests();
+    assertLimitedAfter(20, fn () => $this->actingAs($user)->patch(route('builds.sharing.update', $build), sharingPayload()));
 });

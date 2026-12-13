@@ -2,12 +2,8 @@
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Fortify\Features;
-
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::resetPasswords());
-});
 
 test('reset password link screen can be rendered', function () {
     $response = $this->get(route('password.request'));
@@ -48,20 +44,39 @@ test('password can be reset with valid token', function () {
 
     $this->post(route('password.email'), ['email' => $user->email]);
 
-    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
-        $response = $this->post(route('password.update'), [
-            'token' => $notification->token,
-            'email' => $user->email,
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
+    $token = Notification::sent($user, ResetPassword::class)->first()->token;
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('login'));
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'a-brand-new-password',
+        'password_confirmation' => 'a-brand-new-password',
+    ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
 
-        return true;
-    });
+    // A different password from the one the factory gives. Resetting to the same one could not tell
+    // "changed" from "nothing happened".
+    $user->refresh();
+
+    expect(Hash::check('a-brand-new-password', $user->password))->toBeTrue()
+        ->and(Hash::check('password', $user->password))->toBeFalse();
+});
+
+test('a reset link works only once', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+
+    $this->post(route('password.email'), ['email' => $user->email]);
+    $token = Notification::sent($user, ResetPassword::class)->first()->token;
+
+    $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'first-new-password', 'password_confirmation' => 'first-new-password']);
+
+    $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'second-new-password', 'password_confirmation' => 'second-new-password'])
+        ->assertSessionHasErrors('email');
+
+    expect(Hash::check('first-new-password', $user->fresh()->password))->toBeTrue();
 });
 
 test('password cannot be reset with invalid token', function () {
@@ -75,4 +90,5 @@ test('password cannot be reset with invalid token', function () {
     ]);
 
     $response->assertSessionHasErrors('email');
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });

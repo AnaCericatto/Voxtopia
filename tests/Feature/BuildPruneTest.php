@@ -2,6 +2,8 @@
 
 use App\Models\Build;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 
 it('removes builds deleted more than the retention days ago, and only those', function () {
     $user = User::factory()->create();
@@ -37,6 +39,15 @@ it('keeps a copy when its original is removed for good', function () {
         ->and($copy->fresh()?->forked_from_id)->toBeNull();
 });
 
-it('is scheduled to run every day', function () {
-    $this->artisan('schedule:list')->expectsOutputToContain('model:prune')->assertSuccessful();
+it('is scheduled to run every day, at midnight', function () {
+    // Running a console command loads routes/console.php, where the schedule is written.
+    $this->artisan('schedule:list')->assertSuccessful();
+
+    $events = collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event) => str_contains((string) $event->command, 'model:prune'))
+        ->values();
+
+    // One entry (not two), and its cron expression is "every day at 00:00": a change to weekly fails here.
+    expect($events)->toHaveCount(1)
+        ->and($events->first()?->expression)->toBe('0 0 * * *');
 });

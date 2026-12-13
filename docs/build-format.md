@@ -13,6 +13,7 @@ The `data` column of `builds` (jsonb) and the `data` field sent by the editor. S
 ​```
 
 - `size`: the build's own grid. 1 to 64 wide (`w`), 1 to 32 high (`h`), 1 to 64 deep (`d`). Whole numbers.
+- **Whole numbers means integers.** The server refuses a number written with a decimal point, even a whole one (`16.0`), because PHP reads it as a float. The editor never writes one (`JSON.stringify` writes `16`), and JavaScript cannot tell `16.0` from `16`, so only the PHP validator has this rule and only its tests cover it. The shared vectors cannot hold such a case.
 - `palette`: up to 32 different piece ids (lowercase ULIDs). Pieces of any kind are accepted and count as one cell until shapes arrive (M5). A palette entry may be unused.
 - `blocks`: up to 20,000, each `[x, y, z, paletteIndex, rotation, step]`, whole numbers only. The order has no meaning.
   - `x` 0..w-1 (left to right), `y` 0..h-1 (bottom to top, the layer), `z` 0..d-1 (front to back).

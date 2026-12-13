@@ -3,7 +3,6 @@
 use App\Actions\Builds\SetLike;
 use App\Models\Build;
 use App\Models\User;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -108,7 +107,7 @@ it('lets the database refuse a second like of the same person', function () {
 
     DB::table('likes')->insert($row);
 
-    expect(fn () => DB::table('likes')->insert($row))->toThrow(QueryException::class);
+    expect(databaseErrorOf(fn () => DB::table('likes')->insert($row)))->toBe(DB_UNIQUE);
 });
 
 // --- when it is refused ---
@@ -155,11 +154,7 @@ it('limits how often a user can like', function () {
     $build = sharedBuild(User::factory()->create(), 'public');
     $me = User::factory()->create();
 
-    foreach (range(1, 60) as $ignored) {
-        $this->actingAs($me)->put(route('builds.like.update', $build));
-    }
-
-    $this->actingAs($me)->put(route('builds.like.update', $build))->assertTooManyRequests();
+    assertLimitedAfter(60, fn () => $this->actingAs($me)->put(route('builds.like.update', $build)));
 });
 
 it('takes a signed-in user back to the build', function () {

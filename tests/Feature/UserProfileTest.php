@@ -49,11 +49,7 @@ it('is kept out of search engines', function () {
 it('limits how often a visitor can open profiles', function () {
     ana();
 
-    foreach (range(1, 60) as $ignored) {
-        $this->get(route('users.show', 'ana'));
-    }
-
-    $this->get(route('users.show', 'ana'))->assertTooManyRequests();
+    assertLimitedAfter(60, fn () => $this->get(route('users.show', 'ana')));
 });
 
 // --- the builds ---

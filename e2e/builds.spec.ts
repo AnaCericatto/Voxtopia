@@ -41,4 +41,10 @@ test('delete a build', async ({ page }) => {
         .click();
 
     await expect(row).toHaveCount(0);
+
+    await page.reload();
+    await expect(
+        page.getByRole('heading', { name: 'My builds' }),
+    ).toBeVisible();
+    await expect(row).toHaveCount(0);
 });

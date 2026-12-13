@@ -4,13 +4,12 @@ use App\Models\Build;
 use App\Models\Game;
 use App\Models\User;
 use Database\Seeders\GameSeeder;
-use Illuminate\Database\QueryException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // --- the table ---
 
 it('refuses a slug that is not lowercase words joined by hyphens', function (string $slug) {
-    expect(fn () => Game::factory()->create(['slug' => $slug]))->toThrow(QueryException::class);
+    expect(databaseErrorOf(fn () => Game::factory()->create(['slug' => $slug])))->toBe(DB_CHECK);
 })->with([
     'capital letter' => 'Minecraft',
     'space' => 'mine craft',
@@ -24,7 +23,7 @@ it('refuses a slug that is not lowercase words joined by hyphens', function (str
 it('refuses two games with the same slug', function () {
     Game::factory()->create(['slug' => 'minecraft']);
 
-    expect(fn () => Game::factory()->create(['slug' => 'minecraft']))->toThrow(QueryException::class);
+    expect(databaseErrorOf(fn () => Game::factory()->create(['slug' => 'minecraft'])))->toBe(DB_UNIQUE);
 });
 
 it('keeps the builds of a deleted game, as general builds', function () {
@@ -35,6 +34,14 @@ it('keeps the builds of a deleted game, as general builds', function () {
 
     expect($build->fresh()->game_id)->toBeNull();
 });
+
+it('accepts a slug of lowercase words joined by single hyphens', function (string $slug) {
+    expect(databaseErrorOf(fn () => Game::factory()->create(['slug' => $slug])))->toBeNull();
+})->with([
+    'one word' => 'minecraft',
+    'with a hyphen and a digit' => 'mine-craft-2',
+    'only digits' => '2048',
+]);
 
 // --- the seeder ---
 
