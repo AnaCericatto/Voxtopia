@@ -3,15 +3,21 @@ import { edit, show } from '@/routes/builds';
 import { DeleteBuildDialog } from '@/components/builds/delete-build-dialog';
 import { NewBuildDialog } from '@/components/builds/new-build-dialog';
 import { Button } from '@/components/ui/button';
-import type { BuildLimits, BuildSummary } from '@/types';
+import type { BuildLimits, BuildSummary, Game } from '@/types';
 import { VisibilityBadge } from '@/components/builds/visibility-badge';
+import { TagList } from '@/components/builds/tag-list';
 
 type BuildsIndexProps = {
     builds: BuildSummary[];
     limits: BuildLimits;
+    games: Game[];
 };
 
-export default function BuildsIndex({ builds, limits }: BuildsIndexProps) {
+export default function BuildsIndex({
+    builds,
+    limits,
+    games,
+}: BuildsIndexProps) {
     const full = builds.length >= limits.builds_per_user;
 
     return (
@@ -27,7 +33,11 @@ export default function BuildsIndex({ builds, limits }: BuildsIndexProps) {
                         </p>
                     </div>
 
-                    <NewBuildDialog limits={limits} disabled={full} />
+                    <NewBuildDialog
+                        limits={limits}
+                        games={games}
+                        disabled={full}
+                    />
                 </div>
 
                 {builds.length === 0 ? (
@@ -72,7 +82,14 @@ export default function BuildsIndex({ builds, limits }: BuildsIndexProps) {
                                         {new Date(
                                             build.updated_at,
                                         ).toLocaleDateString('en-CA')}
+                                        {build.game && (
+                                            <> · {build.game.name}</>
+                                        )}
                                     </p>
+                                    <TagList
+                                        tags={build.tags ?? []}
+                                        className="mt-1"
+                                    />
                                 </div>
 
                                 <Button

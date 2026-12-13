@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 
 import BuildController from '@/actions/App/Http/Controllers/BuildController';
+import { GameSelect } from '@/components/builds/game-select';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,15 +16,20 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { BuildLimits } from '@/types';
+import type { BuildLimits, Game } from '@/types';
 
 type NewBuildDialogProps = {
     limits: BuildLimits;
     /** True when the user already has the maximum number of builds. */
     disabled: boolean;
+    games: Game[];
 };
 
-export function NewBuildDialog({ limits, disabled }: NewBuildDialogProps) {
+export function NewBuildDialog({
+    limits,
+    games,
+    disabled,
+}: NewBuildDialogProps) {
     const sizes = [
         { name: 'w', label: 'Width', max: limits.width, start: 32 },
         { name: 'h', label: 'Height', max: limits.height, start: 16 },
@@ -60,6 +66,12 @@ export function NewBuildDialog({ limits, disabled }: NewBuildDialogProps) {
                                     placeholder="My first house"
                                 />
                                 <InputError message={errors.title} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="game_id">Game</Label>
+                                <GameSelect id="game_id" games={games} />
+                                <InputError message={errors.game_id} />
                             </div>
 
                             <div className="grid grid-cols-3 gap-3">

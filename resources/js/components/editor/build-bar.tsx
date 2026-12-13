@@ -8,10 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isSaveShortcut } from '@/lib/build/shortcuts';
 import type { EditorStore } from '@/lib/build/store';
-import type { BuildVisibility } from '@/types';
+import type { BuildVisibility, BuildTag, Game, TagLimits } from '@/types';
 import { ShareDialog } from './share-dialog';
 import { useSaveBuild } from './use-save-build';
 import { useUnsavedWarning } from './use-unsaved-warning';
+import { DetailsDialog } from './details-dialog';
 
 type BuildBarProps = {
     store: EditorStore;
@@ -22,6 +23,10 @@ type BuildBarProps = {
     maxTitle: number;
     visibility: BuildVisibility;
     allowCopy: boolean;
+    games: Game[];
+    gameId: string | null;
+    tags: BuildTag[];
+    tagLimits: TagLimits;
 };
 
 /** The bar above the editor: back to the list, the title, the unsaved marker and Save. */
@@ -32,6 +37,10 @@ export function BuildBar({
     maxTitle,
     visibility,
     allowCopy,
+    games,
+    gameId,
+    tags,
+    tagLimits,
 }: BuildBarProps) {
     const title = useStore(store, (state) => state.title);
     const dirty = useStore(store, (state) => state.dirty);
@@ -85,6 +94,14 @@ export function BuildBar({
             </span>
 
             <div className="ml-auto flex items-center gap-3">
+                <DetailsDialog
+                    buildId={buildId}
+                    games={games}
+                    gameId={gameId}
+                    tags={tags}
+                    tagLimits={tagLimits}
+                />
+
                 <ShareDialog
                     buildId={buildId}
                     initial={{ visibility, allowCopy }}
