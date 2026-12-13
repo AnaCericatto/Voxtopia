@@ -6,8 +6,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
 test('security page is displayed', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
     useTwoFactorWithConfirmation();
 
     $user = User::factory()->create();
@@ -23,8 +21,6 @@ test('security page is displayed', function () {
 });
 
 test('security page requires password confirmation when enabled', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
     $user = User::factory()->create();
 
     useTwoFactorWithConfirmation();
@@ -36,9 +32,9 @@ test('security page requires password confirmation when enabled', function () {
 });
 
 test('security page renders without two factor when feature is disabled', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
     config(['fortify.features' => []]);
+
+    expect(Features::enabled(Features::twoFactorAuthentication()))->toBeFalse();
 
     $user = User::factory()->create();
 

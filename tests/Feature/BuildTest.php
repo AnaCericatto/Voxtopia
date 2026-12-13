@@ -5,7 +5,6 @@ use App\Models\Build;
 use App\Models\BuildStep;
 use App\Models\Piece;
 use App\Models\User;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -88,15 +87,15 @@ it('rejects two steps at the same position', function () {
     $build = Build::factory()->create();
     BuildStep::factory()->for($build)->create(['position' => 0]);
 
-    expect(fn () => BuildStep::factory()->for($build)->create(['position' => 0]))
-        ->toThrow(QueryException::class);
+    expect(databaseErrorOf(fn () => BuildStep::factory()->for($build)->create(['position' => 0])))
+        ->toBe(DB_UNIQUE);
 });
 
 it('does not let a piece that is in use be deleted', function () {
     $piece = Piece::factory()->create();
     Build::factory()->create()->pieces()->attach($piece, ['count' => 1]);
 
-    expect(fn () => $piece->delete())->toThrow(QueryException::class);
+    expect(databaseErrorOf(fn () => $piece->delete()))->toBe(DB_FOREIGN_KEY);
 });
 
 it('rejects invalid values in the database', function (string $case) {
@@ -116,5 +115,5 @@ it('rejects invalid values in the database', function (string $case) {
         ]),
     };
 
-    expect($insert)->toThrow(QueryException::class);
+    expect(databaseErrorOf($insert))->toBe(DB_CHECK);
 })->with(['unknown visibility', 'negative block count', 'negative step position', 'zero piece count']);

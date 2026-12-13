@@ -114,13 +114,27 @@ it('refuses a request without a file, or with a list of files', function () {
         ->assertSessionHasErrors('avatar');
 });
 
-it('cannot be used to set the path by hand', function () {
+it('ignores an avatar_path sent with the profile form', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)->patch(route('profile.update'), profilePayload(['avatar_path' => 'avatars/other.webp']));
-    $this->actingAs($user)->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('a.jpg', 100, 100), 'avatar_path' => 'avatars/other.webp']);
+    $this->actingAs($user)
+        ->patch(route('profile.update'), profilePayloadFor($user, ['avatar_path' => 'avatars/other.webp']))
+        ->assertSessionHasNoErrors();
 
-    expect($user->fresh()->avatar_path)->not->toBe('avatars/other.webp');
+    expect($user->fresh()->avatar_path)->toBeNull();
+});
+
+it('ignores an avatar_path sent with the upload', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('a.jpg', 100, 100), 'avatar_path' => 'avatars/other.webp'])
+        ->assertSessionHasNoErrors();
+
+    $path = (string) $user->fresh()->avatar_path;
+
+    expect($path)->toMatch('#^avatars/[0-9a-z]{26}\.webp$#')
+        ->and(Storage::disk('public')->exists($path))->toBeTrue();
 });
 
 // --- who may ---
@@ -143,13 +157,7 @@ it('asks a person with an unverified email to verify it first', function () {
 it('limits how often a person can upload', function () {
     $user = User::factory()->create();
 
-    foreach (range(1, 5) as $ignored) {
-        $this->actingAs($user)->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('a.jpg', 100, 100)])->assertSessionHasNoErrors();
-    }
-
-    $this->actingAs($user)
-        ->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('a.jpg', 100, 100)])
-        ->assertTooManyRequests();
+    assertLimitedAfter(5, fn () => $this->actingAs($user)->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('a.jpg', 100, 100)]));
 });
 
 // --- removing ---

@@ -83,14 +83,27 @@ it('lets the browser load profile photos from where the avatar disk serves them'
     expect($match[1])->toContain("'self'")->toContain('https://photos.example.com')->not->toContain('*');
 });
 
+it('asks browsers to keep to HTTPS in production, and only there', function (string $environment, bool $expected) {
+    app()->detectEnvironment(fn () => $environment);
+
+    $header = $this->get(route('home'))->headers->get('Strict-Transport-Security');
+
+    if ($expected) {
+        expect($header)->toContain('max-age=31536000')->toContain('includeSubDomains');
+    } else {
+        expect($header)->toBeNull();
+    }
+})->with([
+    'production' => ['production', true],
+    'local' => ['local', false],
+    'testing' => ['testing', false],
+]);
+
 // --- sign-up and login pages ---
 
 it('limits how often one address can open the sign-up and login pages', function () {
-    foreach (range(1, 30) as $ignored) {
-        $this->get(route('register'));
-    }
+    assertLimitedAfter(30, fn () => $this->get(route('register')));
 
-    $this->get(route('register'))->assertTooManyRequests();
     $this->post(route('register.store'), registrationPayload())->assertTooManyRequests();
 });
 

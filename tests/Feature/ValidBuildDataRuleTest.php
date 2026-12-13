@@ -49,3 +49,15 @@ it('explains an unsupported version in words', function () {
 
     expect($validator->errors()->first('data'))->toContain('format version');
 });
+
+it('reports at most the configured number of unavailable pieces', function () {
+    config(['builds.max_errors' => 3]);
+
+    $user = User::factory()->create();
+    $ids = array_map(fn (int $number) => sprintf('%026d', $number), range(1, 5)); // five pieces that do not exist
+
+    $validator = runRule($user, buildData(palette: $ids));
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->errors()->get('data'))->toHaveCount(3);
+});

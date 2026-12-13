@@ -11,6 +11,14 @@ it('sends guests to the login page', function () {
     $this->get(route('builds.index'))->assertRedirect(route('login'));
 });
 
+it('allows authenticated users to access builds', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('builds.index'))
+        ->assertOk();
+});
+
 // --- index ---
 
 it('lists only my builds, newest first, without their data', function () {
@@ -59,16 +67,16 @@ it('refuses a new build with a bad title or size', function (string $case) {
     $user = User::factory()->create();
     $limits = config('builds.limits');
 
-    $payload = match ($case) {
-        'no title' => ['title' => null],
-        'title too long' => ['title' => str_repeat('a', $limits['title'] + 1)],
-        'no size' => ['size' => null],
-        'too wide' => ['size' => ['w' => $limits['width'] + 1, 'h' => 8, 'd' => 16]],
-        'too high' => ['size' => ['w' => 16, 'h' => $limits['height'] + 1, 'd' => 16]],
-        'zero depth' => ['size' => ['w' => 16, 'h' => 8, 'd' => 0]],
+    [$payload, $field] = match ($case) {
+        'no title' => [['title' => null], 'title'],
+        'title too long' => [['title' => str_repeat('a', $limits['title'] + 1)], 'title'],
+        'no size' => [['size' => null], 'size'],
+        'too wide' => [['size' => ['w' => $limits['width'] + 1, 'h' => 8, 'd' => 16]], 'size.w'],
+        'too high' => [['size' => ['w' => 16, 'h' => $limits['height'] + 1, 'd' => 16]], 'size.h'],
+        'zero depth' => [['size' => ['w' => 16, 'h' => 8, 'd' => 0]], 'size.d'],
     };
 
-    $this->actingAs($user)->post(route('builds.store'), newBuildPayload($payload))->assertSessionHasErrors();
+    $this->actingAs($user)->post(route('builds.store'), newBuildPayload($payload))->assertSessionHasErrors($field);
 
     expect(Build::count())->toBe(0);
 })->with(['no title', 'title too long', 'no size', 'too wide', 'too high', 'zero depth']);
@@ -254,6 +262,7 @@ it('refuses invalid data and saves nothing', function (string $case) {
     $foreign = Piece::factory()->create(); // private piece of another user
 
     $payload = savePayload($piece, ['title' => 'Changed', 'version' => $build->version]);
+    $before = buildSnapshot($build);
 
     match ($case) {
         'block outside the grid' => $payload['data']['blocks'][] = [99, 0, 0, 0, 0, 0],
@@ -265,17 +274,36 @@ it('refuses invalid data and saves nothing', function (string $case) {
 
     $this->actingAs($user)->put(route('builds.update', $build), $payload)->assertSessionHasErrors('data');
 
-    $build->refresh();
-
-    expect($build->title)->toBe('My house')
-        ->and($build->block_count)->toBe(3)
-        ->and($build->steps)->toHaveCount(2);
+    expect(buildSnapshot($build))->toBe($before);
 })->with([
     'block outside the grid',
     'block in a step that does not exist',
     'two blocks in one cell',
     'piece of another user',
     'unknown piece',
+]);
+
+it('refuses a whole number written with a decimal point (1.0) and saves nothing', function (string $written, string $replacement) {
+    [$user, $piece, $build] = userWithSavedBuild();
+    $before = buildSnapshot($build);
+
+    // json_encode writes 16, not 16.0, so the text is edited by hand, like a hand-made request would be.
+    // PHP reads 16.0 as a float, and the format only allows integers (docs/build-format.md).
+    $json = (string) json_encode(savePayload($piece, ['version' => $build->version]));
+    $edited = str_replace($written, $replacement, $json, $count);
+
+    expect($count)->toBe(1);
+
+    $this->actingAs($user)
+        ->call('PUT', route('builds.update', $build), server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: $edited)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('data');
+
+    expect(buildSnapshot($build))->toBe($before);
+})->with([
+    'the data version' => ['"version":1,"size"', '"version":1.0,"size"'],
+    'a size' => ['"w":16', '"w":16.0'],
+    'a block value' => ['[0,0,0,0,0,0]', '[0.0,0,0,0,0,0]'],
 ]);
 
 it('refuses bad titles and steps', function (string $case) {
@@ -294,8 +322,11 @@ it('refuses bad titles and steps', function (string $case) {
 
     $payload = savePayload($piece, ['version' => $build->version]);
     data_set($payload, $field, $value);
+    $before = buildSnapshot($build);
 
-    $this->actingAs($user)->put(route('builds.update', $build), $payload)->assertSessionHasErrors();
+    $this->actingAs($user)->put(route('builds.update', $build), $payload)->assertSessionHasErrors($field);
+
+    expect(buildSnapshot($build))->toBe($before);
 })->with([
     'no title',
     'title too long',
@@ -317,3 +348,56 @@ it('deletes my build softly and goes back to the list', function () {
 
     $this->assertSoftDeleted($build);
 });
+
+// --- stale builds ---
+it('raises the version of the build by one with every save', function () {
+    [$user, $piece, $build] = userWithSavedBuild();
+    $first = $build->version;
+
+    $this->actingAs($user)->put(route('builds.update', $build), savePayload($piece, ['version' => $first]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $this->actingAs($user)->put(route('builds.update', $build), savePayload($piece, ['version' => $first + 1]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    expect($build->fresh()?->version)->toBe($first + 2);
+});
+
+it('refuses a save from an editor that started from an older version, and changes nothing', function () {
+    [$user, $piece, $build] = userWithSavedBuild();
+    $old = $build->version;
+
+    // The build is saved from a second tab first...
+    $this->actingAs($user)->put(route('builds.update', $build), savePayload($piece, ['version' => $old, 'title' => 'From tab two']))
+        ->assertSessionHasNoErrors();
+    $before = buildSnapshot($build);
+
+    // ...and the first tab, which still thinks it is at the old version, must not overwrite it.
+    $this->actingAs($user)->put(route('builds.update', $build), savePayload($piece, ['version' => $old, 'title' => 'From tab one']))
+        ->assertSessionHasErrors('version');
+
+    expect(buildSnapshot($build))->toBe($before)
+        ->and($build->fresh()?->title)->toBe('From tab two');
+});
+
+it('refuses a save from a version that is ahead of the build', function () {
+    [$user, $piece, $build] = userWithSavedBuild();
+    $before = buildSnapshot($build);
+
+    $this->actingAs($user)->put(route('builds.update', $build), savePayload($piece, ['version' => $build->version + 5]))
+        ->assertSessionHasErrors('version');
+
+    expect(buildSnapshot($build))->toBe($before);
+});
+
+it('refuses a save without a usable version', function (mixed $version) {
+    [$user, $piece, $build] = userWithSavedBuild();
+    $before = buildSnapshot($build);
+
+    $this->actingAs($user)->put(route('builds.update', $build), savePayload($piece, ['version' => $version]))
+        ->assertSessionHasErrors('version');
+
+    expect(buildSnapshot($build))->toBe($before);
+})->with(['nothing' => null, 'zero' => 0, 'text' => 'abc', 'a decimal' => 1.5]);

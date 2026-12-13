@@ -15,24 +15,15 @@ beforeEach(function (): void {
     ]));
 });
 
-function viaCloudFront(string $viewer = '203.0.113.9:46532', array $extra = []): array
-{
-    return [
-        'X-Origin-Verify' => 'a-long-secret',
-        'CloudFront-Viewer-Address' => $viewer,
-        'Host' => 'ec2-1-2-3-4.compute-1.amazonaws.com',
-        ...$extra,
-    ];
-}
+it('does nothing when no secret is set, even for a request that pretends to come from CloudFront', function (?string $secret) {
+    config(['cloudfront.origin_secret' => $secret]);
 
-it('does nothing when no secret is set', function (): void {
-    config(['cloudfront.origin_secret' => null]);
-
-    $this->get('/_seen')
+    $this->withHeaders(viaCloudFront())
+        ->get('/_seen')
         ->assertOk()
         ->assertJsonPath('ip', '127.0.0.1')
         ->assertJsonPath('secure', false);
-});
+})->with(['not set' => null, 'empty' => '']);
 
 it('refuses a request without the secret header', function (): void {
     config(['cloudfront.origin_secret' => 'a-long-secret']);

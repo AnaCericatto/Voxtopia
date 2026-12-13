@@ -128,11 +128,7 @@ it('limits how often a user can copy', function () {
     $source = sharedBuild(User::factory()->create(), allowCopy: true);
     $me = User::factory()->create();
 
-    foreach (range(1, 10) as $ignored) {
-        $this->actingAs($me)->post(route('builds.copy', $source));
-    }
-
-    $this->actingAs($me)->post(route('builds.copy', $source))->assertTooManyRequests();
+    assertLimitedAfter(10, fn () => $this->actingAs($me)->post(route('builds.copy', $source)));
 });
 
 // --- after "Log in to copy" ---

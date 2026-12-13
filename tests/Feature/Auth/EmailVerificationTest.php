@@ -3,11 +3,6 @@
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Event;
-use Laravel\Fortify\Features;
-
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::emailVerification());
-});
 
 test('email verification screen can be rendered', function () {
     $user = User::factory()->unverified()->create();
@@ -89,4 +84,33 @@ test('already verified user visiting verification link is redirected without fir
 
     Event::assertNotDispatched(Verified::class);
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+});
+
+test('a link with a broken signature does not verify', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)->get(verificationUrl($user).'x')->assertForbidden();
+
+    expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
+});
+
+test('an expired link does not verify', function () {
+    $user = User::factory()->unverified()->create();
+    $url = verificationUrl($user);
+
+    $this->travel(61)->minutes();
+
+    $this->actingAs($user)->get($url)->assertForbidden();
+
+    expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
+});
+
+test('someone else cannot use the link of another account', function () {
+    $owner = User::factory()->unverified()->create();
+    $stranger = User::factory()->unverified()->create();
+
+    $this->actingAs($stranger)->get(verificationUrl($owner))->assertForbidden();
+
+    expect($owner->fresh()->hasVerifiedEmail())->toBeFalse()
+        ->and($stranger->fresh()->hasVerifiedEmail())->toBeFalse();
 });

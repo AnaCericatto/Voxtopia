@@ -5,6 +5,7 @@ use App\Models\Build;
 use App\Models\Piece;
 use App\Models\User;
 use App\Rules\ValidBuildData;
+use Illuminate\Database\QueryException;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -12,7 +13,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Features;
+use PragmaRX\Google2FA\Google2FA;
 
 /*
 |--------------------------------------------------------------------------
@@ -92,6 +95,29 @@ function savePayload(Piece $piece, array $overrides = []): array
 function runRule(User $user, array $data, int $steps = 1): Illuminate\Validation\Validator
 {
     return Validator::make(['data' => $data], ['data' => ['required', 'array', new ValidBuildData($user, $steps)]]);
+}
+
+/**
+ * Everything stored about a build that a save can change: the row (title, data, version, block
+ * count, visibility, saved time), its steps, and its materials with their counts. Take one before a
+ * request and one after, to prove that a refused request changed nothing at all.
+ *
+ * @return array<string, mixed>
+ */
+function buildSnapshot(Build $build): array
+{
+    $row = Build::query()->whereKey($build->getKey())->firstOrFail();
+
+    return [
+        'title' => $row->title,
+        'data' => $row->data,
+        'version' => $row->version,
+        'block_count' => $row->block_count,
+        'visibility' => $row->visibility->value,
+        'updated_at' => $row->updated_at?->format('Y-m-d H:i:s.u'),
+        'steps' => $row->steps()->get()->map(fn ($step) => [$step->position, $step->title, $step->note])->all(),
+        'materials' => $row->pieces()->orderBy('pieces.id')->get()->map(fn ($piece) => [$piece->id, $piece->pivot->count])->all(),
+    ];
 }
 
 /** A build of this user that was saved through the real action. */
@@ -238,6 +264,51 @@ function useTwoFactorWithConfirmation(): void
     ]);
 }
 
+/**
+ * A user with two-factor login on and a real secret, so a test can make a valid code. It has two
+ * recovery codes, "recovery-code-1" and "recovery-code-2". Call useTwoFactorWithConfirmation() first.
+ *
+ * @return array{User, string} the user and the secret
+ */
+function twoFactorUser(): array
+{
+    $secret = app(Google2FA::class)->generateSecretKey();
+
+    $user = User::factory()->withTwoFactor()->create([
+        'two_factor_secret' => encrypt($secret),
+        'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1', 'recovery-code-2'])),
+    ]);
+
+    return [$user, $secret];
+}
+
+/** The password step of a login with two-factor on. It leaves the person at the challenge, signed out. */
+function passwordStep(User $user): void
+{
+    test()->post(route('login'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('two-factor.login'));
+}
+
+/** The code an authenticator app shows right now. */
+function twoFactorCode(string $secret): string
+{
+    return app(Google2FA::class)->getCurrentOtp($secret);
+}
+
+/** Six digits that are not valid now, nor in the windows before and after (so the test never flakes). */
+function wrongTwoFactorCode(string $secret): string
+{
+    $engine = app(Google2FA::class);
+
+    foreach (['000000', '111111', '222222', '333333'] as $candidate) {
+        if (! $engine->verifyKey($secret, $candidate, 3)) {
+            return $candidate;
+        }
+    }
+
+    throw new RuntimeException('Every candidate code was valid.');
+}
+
 // --- likes, profiles, photos ---
 
 /** How many rows `likes` has for the build. */
@@ -314,3 +385,56 @@ const OPEN_TO_GUESTS = [
     'builds.show' => 'the viewer: BuildPolicy::view answers 404 for private builds',
     'users.show' => 'public profiles: only public builds and no email',
 ];
+
+/**
+ * Sends the same request again and again and checks that the limit is exactly where it should be:
+ * the first $allowed requests are answered and the next one gets 429. Checking only "the next one
+ * is refused" would also pass for a limit of 1 or 5 when the code says 30.
+ *
+ * @param  Closure(): TestResponse  $send
+ */
+function assertLimitedAfter(int $allowed, Closure $send): void
+{
+    foreach (range(1, $allowed) as $number) {
+        expect($send()->status())->not->toBe(429, "request {$number} was limited, but {$allowed} are allowed");
+    }
+
+    expect($send()->status())->toBe(429, 'request '.($allowed + 1).' was not limited');
+}
+
+// PostgreSQL error codes (SQLSTATE).
+const DB_UNIQUE = '23505';
+const DB_FOREIGN_KEY = '23503';
+const DB_CHECK = '23514';
+const DB_TOO_LONG = '22001';
+
+/**
+ * The SQLSTATE code of the database error the action causes, or null when it causes none. Testing
+ * for "some QueryException" would also pass for a typo in a column name; this says which rule refused it.
+ */
+function databaseErrorOf(Closure $action): ?string
+{
+    try {
+        $action();
+    } catch (QueryException $exception) {
+        return (string) $exception->getCode();
+    }
+
+    return null;
+}
+
+/**
+ * The headers CloudFront adds to a request, plus the Host of the server behind it.
+ *
+ * @param  array<string, string>  $extra
+ * @return array<string, string>
+ */
+function viaCloudFront(string $viewer = '203.0.113.9:46532', array $extra = []): array
+{
+    return [
+        'X-Origin-Verify' => 'a-long-secret',
+        'CloudFront-Viewer-Address' => $viewer,
+        'Host' => 'ec2-1-2-3-4.compute-1.amazonaws.com',
+        ...$extra,
+    ];
+}
