@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Builds\ChangeGame;
 use App\Actions\Builds\ChangeSharing;
+use App\Actions\Builds\ChangeTags;
 use App\Actions\Builds\CopyBuild;
 use App\Actions\Builds\CreateBuild;
 use App\Actions\Builds\DeleteBuild;
@@ -13,6 +14,7 @@ use App\Http\Requests\StoreBuildRequest;
 use App\Http\Requests\UpdateBuildGameRequest;
 use App\Http\Requests\UpdateBuildRequest;
 use App\Http\Requests\UpdateBuildSharingRequest;
+use App\Http\Requests\UpdateBuildTagsRequest;
 use App\Http\Resources\BuildResource;
 use App\Http\Resources\BuildSummaryResource;
 use App\Http\Resources\GameResource;
@@ -43,7 +45,7 @@ class BuildController extends Controller
         // Not the `data` column: it can weigh half a megabyte per build.
         $builds = $user->builds()
             ->select(['id', 'user_id', 'title', 'visibility', 'block_count', 'likes_count', 'game_id', 'created_at', 'updated_at'])
-            ->with('game:id,name,slug')
+            ->with(['game:id,name,slug', 'tags:id,name,slug'])
             ->latest()
             ->orderByDesc('id')
             ->get();
@@ -113,7 +115,7 @@ class BuildController extends Controller
     {
         Gate::authorize('view', $build);
 
-        $build->load(['steps', 'pieces', 'owner', 'forkedFrom.owner', 'game']);
+        $build->load(['steps', 'pieces', 'owner', 'forkedFrom.owner', 'game', 'tags']);
 
         // A build always has an author (user_id is required and builds go with their user),
         // but the relation type allows null, so a missing one counts as a missing build.
@@ -150,7 +152,7 @@ class BuildController extends Controller
     {
         Gate::authorize('update', $build);
 
-        $build->load('steps');
+        $build->load(['steps', 'tags']);
 
         return Inertia::render('builds/edit', [
             'build' => new BuildResource($build),
@@ -194,6 +196,17 @@ class BuildController extends Controller
     public function updateGame(UpdateBuildGameRequest $request, Build $build, ChangeGame $changeGame): RedirectResponse
     {
         $changeGame->handle($build, $request->filled('game_id') ? $request->string('game_id')->toString() : null);
+
+        return back();
+    }
+
+    /** The tags field of the editor: replaces all the tags of the build. Like sharing, it is saved at once. */
+    public function updateTags(UpdateBuildTagsRequest $request, Build $build, ChangeTags $changeTags): RedirectResponse
+    {
+        /** @var list<string> $tags */
+        $tags = $request->validated('tags');
+
+        $changeTags->handle($build, $tags);
 
         return back();
     }

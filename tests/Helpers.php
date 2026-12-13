@@ -195,6 +195,17 @@ function rawBuildRow(array $overrides = []): array
     ], $overrides);
 }
 
+/**
+ * The slugs of the tags of a build, in the order the pages show them (by name).
+ *
+ * @return list<string>
+ */
+function tagSlugs(Build $build): array
+{
+    /** @var list<string> */
+    return $build->tags()->pluck('tags.slug')->all();
+}
+
 // --- account ---
 
 /**

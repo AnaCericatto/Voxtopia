@@ -49,6 +49,7 @@ final class CopyBuild
             ])->all());
 
             $copy->pieces()->sync(BuildMaterials::of($copy->data));
+            $copy->tags()->sync($source->tags()->pluck('tags.id')->all());
 
             return $copy;
         });

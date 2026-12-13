@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Build;
+use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,6 +29,10 @@ class BuildSummaryResource extends JsonResource
                 'name' => $this->game->name,
                 'slug' => $this->game->slug,
             ]),
+            'tags' => $this->whenLoaded('tags', fn () => $this->tags->map(fn (Tag $tag): array => [
+                'name' => $tag->name,
+                'slug' => $tag->slug,
+            ])->all()),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
