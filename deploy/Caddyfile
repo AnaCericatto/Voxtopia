@@ -1,0 +1,12 @@
+# The front door of the demo: Caddy gets and renews the HTTPS certificate by itself (Let's Encrypt)
+# and passes the requests on to the app, which only speaks plain HTTP inside Docker.
+# It needs the DNS record of voxtopia.ca to point at this server, and ports 80 and 443 open.
+
+www.voxtopia.ca {
+	redir https://voxtopia.ca{uri} permanent
+}
+
+voxtopia.ca {
+	encode zstd gzip
+	reverse_proxy app:8080
+}

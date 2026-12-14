@@ -29,6 +29,24 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->prepend(TrustCloudFront::class);
 
+        // Behind our own reverse proxy (Caddy, see deploy/compose.yaml) the app only sees plain HTTP
+        // from the proxy. TRUSTED_PROXIES names the proxy (addresses or ranges, separated by commas),
+        // so Laravel believes its X-Forwarded-* headers: HTTPS, the host and the visitor's address.
+        // Empty (the default, and on your computer and in the tests) trusts nobody, so a visitor
+        // cannot forge them. It is read from the real environment: Laravel has not loaded .env yet
+        // when this runs, which is fine in Docker (env_file sets real variables).
+        $proxies = env('TRUSTED_PROXIES'); // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+
+        if (is_string($proxies) && $proxies !== '') {
+            $middleware->trustProxies(
+                at: array_map('trim', explode(',', $proxies)),
+                headers: Request::HEADER_X_FORWARDED_FOR
+                    | Request::HEADER_X_FORWARDED_HOST
+                    | Request::HEADER_X_FORWARDED_PORT
+                    | Request::HEADER_X_FORWARDED_PROTO,
+            );
+        }
+
         $middleware->authenticateSessions();
         $middleware->append(SecurityHeaders::class);
 
