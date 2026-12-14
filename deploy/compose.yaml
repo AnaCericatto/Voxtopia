@@ -1,4 +1,4 @@
-# The demo server: the app, its scheduler and PostgreSQL. Copy this folder to the server.
+# The demo server: Caddy (HTTPS), the app, its scheduler and PostgreSQL. Copy this folder to the server.
 #   docker compose pull && docker compose up -d
 # The settings are in .env, next to this file (see .env.example).
 
@@ -16,11 +16,29 @@ x-app: &app
             max-file: '3'
 
 services:
+    # HTTPS and the public ports. The certificates are kept in the caddy_data volume, so a restart
+    # does not ask Let's Encrypt for new ones (it limits how many it gives).
+    caddy:
+        image: caddy:2
+        restart: unless-stopped
+        ports:
+            - '80:80'
+            - '443:443'
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy_data:/data
+            - caddy_config:/config
+        depends_on:
+            app:
+                condition: service_healthy
+        logging: *logging
+
     app:
         <<: *app
-        # CloudFront talks to port 80. The container listens on 8080 as a normal user.
-        ports:
-            - '80:8080'
+        # Only Caddy talks to the app, over the Docker network. There is no "ports" on purpose: with the
+        # port published, anyone could reach the app directly and forge the X-Forwarded-* headers.
+        expose:
+            - '8080'
         depends_on:
             postgres:
                 condition: service_healthy
@@ -66,6 +84,15 @@ services:
             retries: 10
         logging: *logging
 
+# A fixed address range, so that .env can say which address Caddy comes from (TRUSTED_PROXIES).
+networks:
+    default:
+        ipam:
+            config:
+                - subnet: 172.28.0.0/24
+
 volumes:
     storage:
     pgdata:
+    caddy_data:
+    caddy_config:
