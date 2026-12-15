@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Box, Menu } from 'lucide-react';
+import { Box, Compass, Menu } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
@@ -26,7 +26,7 @@ import {
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
-import { home, login, register } from '@/routes';
+import { explore, home, login, register } from '@/routes';
 import { index as buildsIndex } from '@/routes/builds';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
@@ -34,8 +34,17 @@ type Props = {
     breadcrumbs?: BreadcrumbItem[];
 };
 
-// Signed-in links. Explore arrives in a later milestone.
+// Explore is open to everyone. "My builds" needs an account.
+const exploreNavItem: NavItem = {
+    title: 'Explore',
+    href: explore(),
+    icon: Compass,
+};
+
+const guestNavItems: NavItem[] = [exploreNavItem];
+
 const memberNavItems: NavItem[] = [
+    exploreNavItem,
     { title: 'My builds', href: buildsIndex(), icon: Box },
 ];
 
@@ -47,7 +56,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const { isCurrentUrl } = useCurrentUrl();
 
     const isGuest = user === null;
-    const navItems = isGuest ? [] : memberNavItems;
+    const navItems = isGuest ? guestNavItems : memberNavItems;
 
     return (
         <>

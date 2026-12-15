@@ -4,6 +4,7 @@ use App\Enums\BuildSort;
 use App\Models\Game;
 use App\Models\User;
 use App\Queries\BuildSearch;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 // --- what can be found at all ---
@@ -255,4 +256,62 @@ it('has an index for each order, only for public builds that are not deleted', f
     foreach ($indexes as $definition) {
         expect($definition)->toContain("'public'")->toContain('deleted_at IS NULL');
     }
+});
+
+// --- reading the address ---
+
+it('reads the filters from the address', function () {
+    $search = BuildSearch::fromRequest(Request::create('/explore', 'GET', [
+        'q' => '  castle  ',
+        'author' => 'Ana_B',
+        'tags' => ['Pixel Art', 'castle'],
+        'game' => 'Minecraft',
+        'sort' => 'liked',
+    ]));
+
+    expect($search->q)->toBe('castle')
+        ->and($search->author)->toBe('Ana_B')
+        ->and($search->tags)->toBe(['pixel-art', 'castle'])
+        ->and($search->game)->toBe('minecraft')
+        ->and($search->sort)->toBe(BuildSort::Liked);
+});
+
+it('makes a search with nothing in it from an empty address', function () {
+    $search = BuildSearch::fromRequest(Request::create('/explore'));
+
+    expect($search->q)->toBeNull()
+        ->and($search->author)->toBeNull()
+        ->and($search->tags)->toBe([])
+        ->and($search->game)->toBeNull()
+        ->and($search->sort)->toBe(BuildSort::Newest);
+});
+
+it('drops what makes no sense in the address, and never fails', function (array $query, string $property, mixed $expected) {
+    $search = BuildSearch::fromRequest(Request::create('/explore', 'GET', $query));
+
+    expect($search->{$property})->toBe($expected);
+})->with([
+    'a sort that does not exist' => [['sort' => 'oops'], 'sort', BuildSort::Newest],
+    'a sort that is a list' => [['sort' => ['liked']], 'sort', BuildSort::Newest],
+    'a title that is a list' => [['q' => ['a']], 'q', null],
+    'a title of spaces' => [['q' => '   '], 'q', null],
+    'an author that is a list' => [['author' => ['a']], 'author', null],
+    'a game that is only symbols' => [['game' => '!!!'], 'game', null],
+    'a game that is a list' => [['game' => ['a']], 'game', null],
+    'one tag as text' => [['tags' => 'Castle'], 'tags', ['castle']],
+    'a tag that is only symbols' => [['tags' => ['!!!', 'castle']], 'tags', ['castle']],
+    'tags that are the same tag' => [['tags' => ['Castle', 'castle ', 'CASTLE']], 'tags', ['castle']],
+    'no tags' => [['tags' => ''], 'tags', []],
+]);
+
+it('cuts a title that is too long, and keeps no more than the most tags a build can have', function () {
+    $search = BuildSearch::fromRequest(Request::create('/explore', 'GET', [
+        'q' => str_repeat('a', 500),
+        'author' => str_repeat('b', 500),
+        'tags' => array_map(fn (int $number): string => "tag-{$number}", range(1, 20)),
+    ]));
+
+    expect(mb_strlen((string) $search->q))->toBe(BuildSearch::MAX_TEXT)
+        ->and(mb_strlen((string) $search->author))->toBe(BuildSearch::MAX_USERNAME)
+        ->and($search->tags)->toHaveCount(8);
 });
