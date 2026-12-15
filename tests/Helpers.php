@@ -425,6 +425,7 @@ function hasThrottle(LaravelRoute $route): bool
 const OPEN_TO_GUESTS = [
     'builds.show' => 'the viewer: BuildPolicy::view answers 404 for private builds',
     'users.show' => 'public profiles: only public builds and no email',
+    'explore' => 'the search page: only public builds, filters read from the address and never trusted',
 ];
 
 /**

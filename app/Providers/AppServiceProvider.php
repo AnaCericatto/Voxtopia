@@ -44,6 +44,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($user instanceof User ? (string) $user->id : ($request->ip() ?? 'unknown'));
         });
 
+        RateLimiter::for('explore', function (Request $request): Limit {
+            $user = $request->user();
+
+            return Limit::perMinute(60)->by($user instanceof User ? (string) $user->id : ($request->ip() ?? 'unknown'));
+        });
+
         // Two limits at once: a burst of a few, and a ceiling for the whole day.
         RateLimiter::for('avatar-uploads', function (Request $request): array {
             /** @var User $user */

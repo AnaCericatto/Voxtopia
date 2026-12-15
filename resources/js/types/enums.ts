@@ -22,3 +22,6 @@ export const buildDataErrors = [
     'block_overlap',
 ] as const;
 export type BuildDataError = (typeof buildDataErrors)[number];
+
+export const buildSort = ['newest', 'liked', 'blocks'] as const;
+export type BuildSort = (typeof buildSort)[number];
