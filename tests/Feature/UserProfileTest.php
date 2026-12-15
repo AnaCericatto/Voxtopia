@@ -12,7 +12,7 @@ it('is open to guests', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('users/show')
-            ->where('profile.name', 'Ana Cericatto')
+            ->where('profile.name', 'Ana')
             ->where('profile.username', 'ana')
             ->where('profile.bio', 'I build small houses.'));
 });

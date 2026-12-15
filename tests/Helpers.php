@@ -1,9 +1,11 @@
 <?php
 
+use App\Actions\Builds\ChangeTags;
 use App\Actions\Builds\SaveBuild;
 use App\Models\Build;
 use App\Models\Piece;
 use App\Models\User;
+use App\Queries\BuildSearch;
 use App\Rules\ValidBuildData;
 use Illuminate\Database\QueryException;
 use Illuminate\Routing\Route as LaravelRoute;
@@ -332,7 +334,7 @@ function likeRows(Build $build): int
 function ana(): User
 {
     return User::factory()->create([
-        'name' => 'Ana Cericatto',
+        'name' => 'Ana',
         'username' => 'ana',
         'bio' => 'I build small houses.',
         'email' => 'secret@example.com',
@@ -355,6 +357,34 @@ function threeBuilds(User $user): void
     profileBuild($user, 'public', ['title' => 'Oldest', 'likes_count' => 9, 'created_at' => now()->subDays(3)]);
     profileBuild($user, 'public', ['title' => 'Middle', 'likes_count' => 5, 'created_at' => now()->subDays(2)]);
     profileBuild($user, 'public', ['title' => 'Newest', 'likes_count' => 1, 'created_at' => now()->subDay()]);
+}
+
+/**
+ * A public build for the search tests, with these tags. Its owner is a new user unless one is given.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @param  list<string>  $tags  slugs
+ */
+function searchBuild(array $attributes = [], array $tags = [], ?User $owner = null): Build
+{
+    $build = Build::factory()->for($owner ?? User::factory()->create(), 'owner')->public()->create($attributes);
+
+    if ($tags !== []) {
+        app(ChangeTags::class)->handle($build, $tags);
+    }
+
+    return $build;
+}
+
+/**
+ * The titles a search finds, in the order it finds them.
+ *
+ * @return list<string>
+ */
+function foundTitles(BuildSearch $search): array
+{
+    /** @var list<string> */
+    return $search->query()->pluck('title')->all();
 }
 
 /** The stored files, as paths on the fake disk. */

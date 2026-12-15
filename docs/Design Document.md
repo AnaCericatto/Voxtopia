@@ -329,6 +329,7 @@ A dedicated screen with a live 3D preview next to the form, so the author sees t
 ## 8. Discovery
 
 Search page filters: `q` (title), `author`, `tags[]`, `game`. Sort: newest, most liked, most blocks. Paginated.
+Title words must all match (any order, any capitals); `%` and `_` are plain characters. Several tags mean "has all of them". `author` is an exact username and `game` a slug; a filter that matches nothing gives an empty page. Page size 24; ties are broken by id, so pages do not shuffle. The indexes are partial (public, not deleted builds only), so saving a private build does not touch them. `pg_trgm` (fuzzy titles) waits for a measured need.
 Start with SQL (indexes on `visibility + created_at`, `+ likes_count`, `+ block_count`, `game_id`; `pg_trgm` for fuzzy titles).
 Adopt a search engine (Meilisearch / Typesense) only if measured need appears.
 Tags are lowercase slugs, capped per item, user-created. A tag is 2 to 30 characters; a build has at most 8. Unused tags are removed after a day by model:prune.

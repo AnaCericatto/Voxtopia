@@ -66,7 +66,8 @@ export default function BuildsIndex({
                                     <p className="text-sm text-muted-foreground">
                                         {build.block_count.toLocaleString(
                                             'en-US',
-                                        )}
+                                        )}{' '}
+                                        blocks
                                         {build.visibility === 'public' && (
                                             <>
                                                 {' · '}
@@ -78,7 +79,8 @@ export default function BuildsIndex({
                                                     : 'likes'}
                                             </>
                                         )}{' '}
-                                        blocks · edited{' '}
+                                        {' · '}
+                                        edited{' '}
                                         {new Date(
                                             build.updated_at,
                                         ).toLocaleDateString('en-CA')}
