@@ -9,6 +9,7 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 - Demo deployment (M2.1): `deploy/` with the Compose file, `.env.example` and `backup.sh`, an `image` workflow that publishes `ghcr.io/anacericatto/voxtopia`, and `docs/deployment-demo.md`
 - Browser tests with Playwright (M2.2), also run in CI
 - A neo-brutalist logo and icons
+-Search: BuildSearch finds public builds by title words, author, game and tags, with three orders and partial indexes
 
 ### Changed
 - The layout accepts `wide`, so a page can use the whole width of the window (the welcome page does)
