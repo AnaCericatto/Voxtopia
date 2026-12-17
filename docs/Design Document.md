@@ -333,6 +333,7 @@ Title words must all match (any order, any capitals); `%` and `_` are plain char
 Start with SQL (indexes on `visibility + created_at`, `+ likes_count`, `+ block_count`, `game_id`; `pg_trgm` for fuzzy titles).
 Adopt a search engine (Meilisearch / Typesense) only if measured need appears.
 Tags are lowercase slugs, capped per item, user-created. A tag is 2 to 30 characters; a build has at most 8. Unused tags are removed after a day by model:prune.
+Explore (/explore) lists only public builds and is open to guests, with the same throttle and noindex as the viewer and profiles. The filters (q, author, game, tags[], sort, page) live in the address and are read by BuildSearch::fromRequest, which never fails: invalid values are dropped, not rejected. Tags, games and authors on cards, in the viewer and on profiles link to Explore with that one filter on
 
 ## 9. Uploads and safety
 

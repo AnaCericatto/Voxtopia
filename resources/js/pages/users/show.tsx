@@ -7,6 +7,8 @@ import { show as showBuild } from '@/routes/builds';
 import { edit as editProfile } from '@/routes/profile';
 import { show as showUser } from '@/routes/users';
 import type { Profile, ProfileBuild, ProfileSort, ProfileStats } from '@/types';
+import { explore } from '@/routes';
+import { authorQuery } from '@/lib/explore';
 
 type ProfilePageProps = {
     profile: Profile;
@@ -56,6 +58,19 @@ export default function UserProfile({
                             {' · '}
                             {countLabel(stats.likes, 'like')}
                         </p>
+
+                        {stats.builds > 0 && (
+                            <p className="text-sm">
+                                <Link
+                                    href={explore({
+                                        query: authorQuery(profile.username),
+                                    })}
+                                    className="font-semibold underline"
+                                >
+                                    Search their builds
+                                </Link>
+                            </p>
+                        )}
                     </div>
 
                     {isSelf && (

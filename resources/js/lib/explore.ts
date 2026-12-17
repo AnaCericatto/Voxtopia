@@ -44,6 +44,12 @@ export function exploreQuery(filters: ExploreFilters, page = 1): ExploreQuery {
     return query;
 }
 
+export const tagQuery = (slug: string): ExploreQuery => ({ tags: [slug] });
+export const gameQuery = (slug: string): ExploreQuery => ({ game: slug });
+export const authorQuery = (username: string): ExploreQuery => ({
+    author: username,
+});
+
 export function withoutTag(
     filters: ExploreFilters,
     slug: string,
