@@ -8,7 +8,6 @@ const linkClass = 'font-semibold underline-offset-4 hover:underline';
 const iconLinkClass =
     'inline-flex rounded-md p-1 hover:bg-yellow focus-visible:outline-2 focus-visible:outline-offset-2';
 
-
 /** The bottom of every page that has the header. The editor and the sign-in pages have no footer: they need the whole screen. */
 export function AppFooter() {
     return (
@@ -37,7 +36,10 @@ export function AppFooter() {
                                 aria-label="Ana Cericatto on GitHub"
                                 title="GitHub"
                             >
-                                <FaGithub aria-hidden="true" className="size-5" />
+                                <FaGithub
+                                    aria-hidden="true"
+                                    className="size-5"
+                                />
                             </ExternalLink>
                         </li>
                         <li>
@@ -47,7 +49,10 @@ export function AppFooter() {
                                 aria-label="Ana Cericatto on LinkedIn"
                                 title="LinkedIn"
                             >
-                                <FaLinkedin aria-hidden="true" className="size-5" />
+                                <FaLinkedin
+                                    aria-hidden="true"
+                                    className="size-5"
+                                />
                             </ExternalLink>
                         </li>
                     </ul>

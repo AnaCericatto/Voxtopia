@@ -34,7 +34,10 @@ export default function About() {
                 <section className="space-y-2">
                     <h2 className="text-lg font-bold">Who made it</h2>
                     <p>
-                        I’m Ana Cericatto, a software developer in Waterloo, Ontario! I love Pokopia and other building games, so I decided to create this platform where people can plan and share their builds!
+                        I’m Ana Cericatto, a software developer in Waterloo,
+                        Ontario! I love Pokopia and other building games, so I
+                        decided to create this platform where people can plan
+                        and share their builds!
                     </p>
                     <p>
                         <ExternalLink
@@ -74,9 +77,17 @@ export default function About() {
                 </section>
 
                 <section className="space-y-2">
-                    <h2 className="text-lg font-bold">Suggestions, questions, want to chat?</h2>
+                    <h2 className="text-lg font-bold">
+                        Suggestions, questions, want to chat?
+                    </h2>
                     <p>
-                        <a href="mailto:ana.v.cericatto@gmail.com" className={link}>Send me an email</a> or a message on LinkedIn!
+                        <a
+                            href="mailto:ana.v.cericatto@gmail.com"
+                            className={link}
+                        >
+                            Send me an email
+                        </a>{' '}
+                        or a message on LinkedIn!
                     </p>
                 </section>
             </div>

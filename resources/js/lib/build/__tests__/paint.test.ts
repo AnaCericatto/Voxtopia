@@ -307,3 +307,181 @@ describe('painting with the assign tool', () => {
         ).toEqual([0, 0, 0]);
     });
 });
+
+describe('painting a straight line (Shift held)', () => {
+    type Position = [x: number, y: number, z: number];
+
+    const cellsOf = (store: ReturnType<typeof makeStore>): Position[] =>
+        [...store.getState().build.blocks.values()]
+            .map((b): Position => [b.x, b.y, b.z])
+            .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+
+    it('goes along the axis the mouse moved on, and ignores the other one', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(1, 0, 1));
+        painter.move(at(4, 0, 2), true); // mostly along x, a little off in z
+        painter.end();
+
+        expect(cellsOf(store)).toEqual([
+            [1, 0, 1],
+            [2, 0, 1],
+            [3, 0, 1],
+            [4, 0, 1],
+        ]);
+    });
+
+    it('fills the cells the mouse jumped over', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(0, 0, 5), true);
+        const totals = painter.end();
+
+        expect(store.getState().build.blocks.size).toBe(6);
+        expect(totals?.placed).toBe(6);
+    });
+
+    it('keeps the direction it started with, even when the mouse drifts the other way', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(2, 0, 0), true); // x decides
+        painter.move(at(2, 0, 9), true); // z is farther now, but the line stays on x
+
+        painter.end();
+
+        expect(cellsOf(store)).toEqual([
+            [0, 0, 0],
+            [1, 0, 0],
+            [2, 0, 0],
+        ]);
+    });
+
+    it('does nothing until the mouse leaves the first cell', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(2, 0, 2));
+        painter.move(at(2, 0, 2), true);
+        const totals = painter.end();
+
+        expect(totals?.placed).toBe(1);
+    });
+
+    it('is one undo step', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(5, 0, 0), true);
+        painter.end();
+
+        store.getState().undo();
+
+        expect(store.getState().build.blocks.size).toBe(0);
+        expect(store.getState().canUndo).toBe(false);
+    });
+
+    it('stays on the layer of the stroke, even if the mouse points at the top of a block', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 1, 0));
+        painter.move(at(3, 2, 0), true); // pointing at the top of a block: y is ignored
+        painter.end();
+
+        expect(cellsOf(store).map((c) => c[1])).toEqual([1, 1, 1, 1]);
+    });
+
+    it('cannot go up and down with the place tool', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(0, 5, 0), true); // only y changed: no x or z line
+        const totals = painter.end();
+
+        expect(totals?.placed).toBe(1);
+    });
+
+    it('goes freehand again when Shift is released', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(2, 0, 0), true);
+        painter.move(at(2, 0, 1)); // Shift up: follows the mouse
+        painter.move(at(3, 0, 1));
+        painter.end();
+
+        expect(cellsOf(store)).toEqual([
+            [0, 0, 0],
+            [1, 0, 0],
+            [2, 0, 0],
+            [2, 0, 1],
+            [3, 0, 1],
+        ]);
+    });
+
+    it('starts a new line from the last cell when Shift goes down again, in any direction', () => {
+        const store = makeStore();
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0));
+        painter.move(at(2, 0, 0), true); // line along x
+        painter.move(at(2, 0, 0)); // Shift up, still on the same cell
+        painter.move(at(2, 0, 3), true); // Shift down: a new line, along z
+        painter.end();
+
+        expect(cellsOf(store)).toEqual([
+            [0, 0, 0],
+            [1, 0, 0],
+            [2, 0, 0],
+            [2, 0, 1],
+            [2, 0, 2],
+            [2, 0, 3],
+        ]);
+    });
+
+    it('remove is flat like place: it cannot go up', () => {
+        const store = makeStore();
+
+        for (const y of [0, 1, 2]) {
+            store.getState().place(0, y, 0);
+        }
+
+        store.getState().setTool('remove');
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0, 'outline'));
+        painter.move(at(0, 2, 0, 'outline'), true); // only y changed: no line
+        const totals = painter.end();
+
+        expect(totals?.removed).toBe(1);
+        expect(store.getState().build.blocks.size).toBe(2);
+    });
+
+    it('replace can go up and down', () => {
+        const store = makeStore();
+
+        for (const y of [0, 1, 2]) {
+            store.getState().place(0, y, 0);
+        }
+
+        store
+            .getState()
+            .selectPiece({ ...must(store.getState().build.palette[1]) });
+        store.getState().setTool('replace');
+        const painter = createPainter(store);
+
+        painter.start(at(0, 0, 0, 'outline'));
+        painter.move(at(0, 2, 0, 'outline'), true);
+        const totals = painter.end();
+
+        expect(totals?.replaced).toBe(3);
+    });
+});

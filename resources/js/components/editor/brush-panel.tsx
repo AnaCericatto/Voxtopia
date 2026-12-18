@@ -87,7 +87,8 @@ export function BrushPanel({ store }: { store: EditorStore }) {
                 One click: {width} × {width} × {height} ={' '}
                 {width * width * height}{' '}
                 {width * width * height === 1 ? 'block' : 'blocks'}. Shift +
-                scroll changes the height.
+                scroll changes the height. Hold Shift while you drag for a
+                straight line.
             </p>
         </section>
     );
