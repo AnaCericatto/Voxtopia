@@ -17,6 +17,7 @@ import type {
     BuildLikes,
 } from '@/types';
 import { TagList } from '../builds/tag-list';
+import { GameBadge } from '../builds/game-badge';
 
 type ViewerBarProps = {
     build: Build;
@@ -76,16 +77,8 @@ export function ViewerBar({
                         </>
                     )}
                 </p>
-                {(build.game || (build.tags ?? []).length > 0) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
-                        {build.game && (
-                            <span className="rounded-md border-2 border-foreground bg-yellow px-1.5 text-xs font-semibold">
-                                {build.game.name}
-                            </span>
-                        )}
-                        <TagList tags={build.tags ?? []} />
-                    </div>
-                )}
+                {build.game && <GameBadge game={build.game} linked />}
+                <TagList tags={build.tags ?? []} linked />
             </div>
 
             {like !== null && (

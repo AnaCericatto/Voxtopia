@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import type { Hover } from '@/lib/build/picking';
+import { useShiftKey } from './use-shift-key';
 
 export type StrokeHandlers = {
     /** The left button went down on a cell. */
     onStrokeStart?: (hover: Hover) => void;
     /** With the left button held, the mouse moved to another cell. */
-    onStrokeMove?: (hover: Hover) => void;
+    onStrokeMove?: (hover: Hover, straight: boolean) => void;
     /** The left button went up, or the mouse left the view. */
     onStrokeEnd?: () => void;
 };
@@ -22,6 +23,7 @@ export type StrokeHandlers = {
 export function useStroke(handlers: StrokeHandlers) {
     const latest = useRef(handlers);
     const drawing = useRef(false);
+    const shift = useShiftKey();
 
     useEffect(() => {
         latest.current = handlers;
@@ -34,11 +36,14 @@ export function useStroke(handlers: StrokeHandlers) {
     }, []);
 
     /** The pointer reached another cell. Counts only while a stroke is going on. */
-    const move = useCallback((hover: Hover) => {
-        if (drawing.current) {
-            latest.current.onStrokeMove?.(hover);
-        }
-    }, []);
+    const move = useCallback(
+        (hover: Hover) => {
+            if (drawing.current) {
+                latest.current.onStrokeMove?.(hover, shift.current);
+            }
+        },
+        [shift],
+    );
 
     /** The button went up. Does nothing when no stroke is going on. */
     const end = useCallback(() => {

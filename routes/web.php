@@ -7,6 +7,8 @@ use App\Http\Controllers\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+Route::inertia('about', 'about')->name('about');
+Route::inertia('help', 'help')->name('help');
 
 // The viewer is open to everyone, signed in or not: BuildPolicy::view decides (a private build
 // answers 404). It is kept out of search engines, and limited per visitor because every

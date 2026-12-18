@@ -67,7 +67,8 @@ export function EditorWorkspace({
 
     // Both views report their strokes here, so one painter serves them both.
     const strokeStart = (hover: Hover) => painter.start(hover);
-    const strokeMove = (hover: Hover) => painter.move(hover);
+    const strokeMove = (hover: Hover, straight: boolean) =>
+        painter.move(hover, straight);
     const strokeEnd = () => {
         const totals = painter.end();
 

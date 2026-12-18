@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { ExploreFilters } from '@/types';
 import {
+    authorQuery,
     cleared,
     exploreQuery,
+    gameQuery,
     hasFilters,
     tagLabel,
+    tagQuery,
     withoutAuthor,
     withoutTag,
 } from '../explore';
@@ -110,5 +113,25 @@ describe('tagLabel', () => {
     it('shows a slug as words', () => {
         expect(tagLabel('pixel-art')).toBe('pixel art');
         expect(tagLabel('castle')).toBe('castle');
+    });
+});
+
+describe('links into the search', () => {
+    it('has one filter each, the same words the search reads', () => {
+        expect(tagQuery('pixel-art')).toEqual({ tags: ['pixel-art'] });
+        expect(gameQuery('minecraft')).toEqual({ game: 'minecraft' });
+        expect(authorQuery('ana_b')).toEqual({ author: 'ana_b' });
+    });
+
+    it('is what the page itself would build for the same filter', () => {
+        const filters: ExploreFilters = { ...none, tags: ['castle'] };
+
+        expect(tagQuery('castle')).toEqual(exploreQuery(filters));
+        expect(gameQuery('minecraft')).toEqual(
+            exploreQuery({ ...none, game: 'minecraft' }),
+        );
+        expect(authorQuery('ana_b')).toEqual(
+            exploreQuery({ ...none, author: 'ana_b' }),
+        );
     });
 });

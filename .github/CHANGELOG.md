@@ -4,12 +4,16 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+
+## [1.2.0] - 2026-12-17
+
 ### Added
 - Welcome page: colored cubes fall like rain from the top and stack along the bottom, across the whole width of the window at any size (the pile grows with the window). They fall once. Clicking a cube makes it and the cubes above it jump. With "reduce motion" on, the pile is just there
 - Demo deployment (M2.1): `deploy/` with the Compose file, `.env.example` and `backup.sh`, an `image` workflow that publishes `ghcr.io/anacericatto/voxtopia`, and `docs/deployment-demo.md`
 - Browser tests with Playwright (M2.2), also run in CI
 - A neo-brutalist logo and icons
--Search: BuildSearch finds public builds by title words, author, game and tags, with three orders and partial indexes
+- Search: BuildSearch finds public builds by title words, author, game and tags, with three orders and partial indexes
+- Explore page with search by title, author, game and tags, three sort orders and pagination; tags and games link to it.
 
 ### Changed
 - The layout accepts `wide`, so a page can use the whole width of the window (the welcome page does)

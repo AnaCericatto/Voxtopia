@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Heart } from 'lucide-react';
+import { GameBadge } from '@/components/builds/game-badge';
 import { TagList } from '@/components/builds/tag-list';
 import { countLabel } from '@/lib/profile';
 import { show as showBuild } from '@/routes/builds';
@@ -41,16 +42,8 @@ export function BuildCard({ build }: { build: BuildCardData }) {
                 {countLabel(build.likes_count, 'like')}
             </p>
 
-            {(build.game || build.tags.length > 0) && (
-                <div className="mt-2 flex flex-wrap items-center gap-1">
-                    {build.game && (
-                        <span className="rounded-md border-2 border-foreground bg-yellow px-1.5 text-xs font-semibold">
-                            {build.game.name}
-                        </span>
-                    )}
-                    <TagList tags={build.tags} />
-                </div>
-            )}
+            {build.game && <GameBadge game={build.game} linked />}
+            <TagList tags={build.tags} linked />
         </li>
     );
 }

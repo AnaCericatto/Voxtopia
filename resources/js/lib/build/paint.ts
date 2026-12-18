@@ -3,6 +3,8 @@ import { cellKey } from './state';
 import type { Cell } from './state';
 import type { EditorStore } from './store';
 import type { Tool } from './tool';
+import { dominantAxis, lineAlong } from './line';
+import type { Axis } from './line';
 
 /** What a whole stroke did, so the UI can say "placed 12, skipped 2". */
 export type PaintTotals = {
@@ -22,6 +24,9 @@ type Stroke = {
     y: number;
     visited: Set<number>;
     totals: PaintTotals;
+    last: Cell;
+    anchor: Cell | null;
+    axis: Axis | null;
 };
 
 /**
@@ -84,6 +89,23 @@ export function createPainter(store: EditorStore) {
         }
     };
 
+    const moveStraight = (current: Stroke, cell: Cell): void => {
+        const anchor = (current.anchor ??= current.last);
+        const flat = current.tool === 'place' || current.tool === 'remove';
+        const axes: Axis[] = flat ? ['x', 'z'] : ['x', 'z', 'y'];
+
+        current.axis ??= dominantAxis(anchor, cell, axes);
+
+        if (current.axis === null) {
+            return;
+        }
+
+        for (const onLine of lineAlong(anchor, cell, current.axis)) {
+            apply(current, onLine);
+            current.last = onLine;
+        }
+    };
+
     return {
         /** The button went down on a cell. */
         start(hover: Hover): void {
@@ -93,6 +115,9 @@ export function createPainter(store: EditorStore) {
                 tool,
                 y: hover.cell.y,
                 visited: new Set(),
+                last: hover.cell,
+                anchor: null,
+                axis: null,
                 totals: {
                     tool,
                     placed: 0,
@@ -114,14 +139,20 @@ export function createPainter(store: EditorStore) {
         },
 
         /** The mouse moved to another cell with the button held. */
-        move(hover: Hover): void {
+        move(hover: Hover, straight = false): void {
             if (stroke === null || stroke.tool === 'pick') {
                 return;
             }
 
-            // Placing and removing stay on the layer where the stroke began. Without
-            // this, pointing at the top of a block you just placed would start a tower,
-            // and pointing at the block under one you just removed would dig down.
+            if (straight) {
+                moveStraight(stroke, hover.cell);
+
+                return;
+            }
+
+            stroke.anchor = null;
+            stroke.axis = null;
+
             if (
                 (stroke.tool === 'place' || stroke.tool === 'remove') &&
                 hover.cell.y !== stroke.y
@@ -130,6 +161,7 @@ export function createPainter(store: EditorStore) {
             }
 
             apply(stroke, hover.cell);
+            stroke.last = hover.cell;
         },
 
         /** The button went up (or the mouse left the view). */
