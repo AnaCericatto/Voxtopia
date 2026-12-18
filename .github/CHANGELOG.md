@@ -4,6 +4,9 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+
+## [1.2.0] - 2026-12-17
+
 ### Added
 - Welcome page: colored cubes fall like rain from the top and stack along the bottom, across the whole width of the window at any size (the pile grows with the window). They fall once. Clicking a cube makes it and the cubes above it jump. With "reduce motion" on, the pile is just there
 - Demo deployment (M2.1): `deploy/` with the Compose file, `.env.example` and `backup.sh`, an `image` workflow that publishes `ghcr.io/anacericatto/voxtopia`, and `docs/deployment-demo.md`
