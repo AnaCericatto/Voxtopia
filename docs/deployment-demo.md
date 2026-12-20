@@ -8,6 +8,7 @@ Visitor --HTTPS--> voxtopia.ca (GoDaddy DNS) --> EC2 server
                                                   |- caddy (HTTPS certificate, passes requests on)
                                                   |- app (FrankenPHP + Laravel, plain HTTP, not public)
                                                   |- scheduler
+                                                  |- worker (runs queued jobs)
                                                   '- PostgreSQL
 Sign-up and reset e-mails: the app --SMTP--> an e-mail provider (Brevo)
 ```
@@ -119,6 +120,8 @@ docker compose up -d
 docker compose ps               # app and postgres should become "healthy", caddy "running"
 docker compose exec app php artisan db:seed --class=OfficialPiecesSeeder --force
 docker compose exec app php artisan db:seed --class=GameSeeder --force
+docker compose exec app php artisan tinker --execute="Artisan::queue('inspire');"
+docker compose logs worker --tail 20      # a line for QueuedCommand, then DONE
 ```
 
 The first start runs the migrations by itself. The seeder creates the official color pieces and is safe to run again.
@@ -127,6 +130,7 @@ The first visit can take a few seconds: Caddy asks Let's Encrypt for the certifi
 **If the server already ran the CloudFront setup:** copy the new `compose.yaml` and `Caddyfile`, and in `.env` set
 `APP_URL=https://voxtopia.ca`, add `TRUSTED_PROXIES=172.28.0.0/24`, empty `CLOUDFRONT_ORIGIN_SECRET`, and fill in the new
 `MAIL_*` values. In the security group remove the CloudFront rule and add HTTP and HTTPS. Then `docker compose pull && docker compose up -d`.
+copy the new compose.yaml, change QUEUE_CONNECTION=sync to database in .env, and run docker compose up -d.
 
 ## 7. Check it works
 
@@ -144,7 +148,14 @@ The first visit can take a few seconds: Caddy asks Let's Encrypt for the certifi
 Tag a new version (or run the workflow by hand), then on the server:
 
 ```sh
-cd ~/voxtopia && docker compose pull && docker compose up -d
+cd ~/deploy
+./backup.sh
+docker compose pull
+docker compose up -d
+docker compose ps
+docker compose exec app php artisan db:seed --class=OfficialPiecesSeeder --force
+docker compose exec app php artisan db:seed --class=GameSeeder --force
+docker compose logs app --tail 50
 ```
 
 Migrations run by themselves on start.
@@ -173,5 +184,5 @@ Do it before the plan ends and before any risky update. To restore a database du
   Add a CDN or WAF for the real launch.
 - **The app trusts Caddy's headers.** That is safe only while the app's port is not published (`expose`, not `ports`, in `compose.yaml`) and `TRUSTED_PROXIES` stays the Docker range. Publishing the port would let anyone forge their IP address.
 - **One server, one disk, hand-made backups.** If the server dies, the demo is gone. Fine for a demo.
-- **No queue worker.** Nothing in the app is queued yet (`QUEUE_CONNECTION=sync`). Add a worker before the first queued job (M2.5).
+- **Queue worker.** The queue is the database, with one worker. Jobs run one at a time, a burst waits, and Redis or SQS belongs to the real launch.
 - **SSH is open to one address.** Remove the rule when you are not working on the server.
