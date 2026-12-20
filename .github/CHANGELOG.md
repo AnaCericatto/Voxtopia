@@ -4,6 +4,8 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Added
+- Added querie worker. So a slow job do not block a page.
 
 ## [1.2.0] - 2026-12-17
 
