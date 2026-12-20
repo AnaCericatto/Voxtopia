@@ -208,6 +208,47 @@ function tagSlugs(Build $build): array
     return $build->tags()->pluck('tags.slug')->all();
 }
 
+/**
+ * A photo plan (docs/m2.5-ai-and-sign-in.md): a grid, colors and boxes `[x, y, z, w, h, d, color]`.
+ *
+ * @param  list<array<int>>  $boxes
+ * @param  list<string>  $palette
+ * @return array<string, mixed>
+ */
+function photoPlan(array $boxes, int $w = 8, int $h = 6, int $d = 8, array $palette = ['#c0392b', '#ecf0f1', '#7f8c8d']): array
+{
+    return [
+        'version' => 1,
+        'size' => ['w' => $w, 'h' => $h, 'd' => $d],
+        'palette' => $palette,
+        'boxes' => $boxes,
+    ];
+}
+
+/**
+ * The blocks of expanded build data as "x,y,z=paletteIndex", easy to read in a failure.
+ *
+ * @param  array{blocks: list<array<int>>}  $data
+ * @return list<string>
+ */
+function expandedCells(array $data): array
+{
+    return array_map(
+        fn (array $block): string => "{$block[0]},{$block[1]},{$block[2]}={$block[3]}",
+        $data['blocks'],
+    );
+}
+
+/**
+ * Piece ids that look like real ones (26 lowercase characters), different from each other.
+ *
+ * @return list<string>
+ */
+function fakePieceIds(int $count): array
+{
+    return array_map(fn (int $i): string => '01'.str_pad(dechex($i), 24, '0', STR_PAD_LEFT), range(1, $count));
+}
+
 // --- account ---
 
 /**
