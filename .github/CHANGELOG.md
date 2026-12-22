@@ -7,6 +7,7 @@ Notable changes per release, following [Keep a Changelog](https://keepachangelog
 ### Added
 - Added querie worker. So a slow job do not block a page.
 - The photo plan format: a shared fixture, a PHP validator that rejects instead of clipping, and an expander that turns a plan into build data
+- The provider contract for the photo import (PhotoToPlanProvider), config/ai.php, and a fake provider that needs no key and costs nothing
 
 ## [1.2.0] - 2026-12-17
 
