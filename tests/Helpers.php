@@ -7,6 +7,7 @@ use App\Models\Piece;
 use App\Models\User;
 use App\Queries\BuildSearch;
 use App\Rules\ValidBuildData;
+use App\Support\Ai\PhotoInput;
 use Illuminate\Database\QueryException;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\DB;
@@ -520,4 +521,12 @@ function viaCloudFront(string $viewer = '203.0.113.9:46532', array $extra = []):
         'Host' => 'ec2-1-2-3-4.compute-1.amazonaws.com',
         ...$extra,
     ];
+}
+
+/**
+ * A photo as the providers get it. The fake never looks inside, so the bytes can be any text.
+ */
+function fakePhoto(string $bytes = 'not really a photo'): PhotoInput
+{
+    return new PhotoInput($bytes, 'image/jpeg');
 }

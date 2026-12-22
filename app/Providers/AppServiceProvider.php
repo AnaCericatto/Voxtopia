@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\Ai\PhotoProviderFactory;
+use App\Support\Ai\PhotoToPlanProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -15,6 +17,12 @@ use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // Not a singleton: the adapter is chosen from the config at the moment it is asked for.
+        $this->app->bind(PhotoToPlanProvider::class, fn (): PhotoToPlanProvider => PhotoProviderFactory::fromConfig());
+    }
+
     /**
      * Bootstrap any application services.
      */
