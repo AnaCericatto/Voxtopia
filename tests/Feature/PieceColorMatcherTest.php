@@ -7,12 +7,6 @@ use App\Support\PhotoPlans\PhotoPlanExpander;
 use App\Support\PhotoPlans\PieceColorMatcher;
 use Database\Seeders\OfficialPiecesSeeder;
 
-/** A matcher over the 32 official colors, using the color name as the piece id so a failure reads well. */
-function matcherByName(): PieceColorMatcher
-{
-    return new PieceColorMatcher(OfficialPiecesSeeder::COLORS);
-}
-
 it('gives each official color its own piece', function (string $name, string $hex) {
     expect(matcherByName()->match($hex))->toBe($name);
 })->with(fn () => array_map(

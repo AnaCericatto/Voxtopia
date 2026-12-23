@@ -25,3 +25,19 @@ export type BuildDataError = (typeof buildDataErrors)[number];
 
 export const buildSort = ['newest', 'liked', 'blocks'] as const;
 export type BuildSort = (typeof buildSort)[number];
+
+export const photoImportStatuses = [
+    'queued',
+    'processing',
+    'done',
+    'failed',
+    'blocked',
+] as const;
+export type PhotoImportStatus = (typeof photoImportStatuses)[number];
+
+export const photoImportRefusals = [
+    'quota_exceeded',
+    'budget_exceeded',
+    'already_running',
+] as const;
+export type PhotoImportRefusal = (typeof photoImportRefusals)[number];

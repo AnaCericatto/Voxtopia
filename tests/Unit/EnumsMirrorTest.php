@@ -2,6 +2,8 @@
 
 use App\Enums\BuildDataError;
 use App\Enums\BuildVisibility;
+use App\Enums\PhotoImportRefusal;
+use App\Enums\PhotoImportStatus;
 use App\Enums\PieceKind;
 use App\Enums\PieceVisibility;
 
@@ -23,4 +25,6 @@ it('has the same cases in PHP and in TypeScript', function (string $enum, string
     'PieceVisibility' => [PieceVisibility::class, 'pieceVisibilities'],
     'BuildVisibility' => [BuildVisibility::class, 'buildVisibilities'],
     'BuildDataError' => [BuildDataError::class, 'buildDataErrors'],
+    'PhotoImportStatus' => [PhotoImportStatus::class, 'photoImportStatuses'],
+    'PhotoImportRefusal' => [PhotoImportRefusal::class, 'photoImportRefusals'],
 ]);
