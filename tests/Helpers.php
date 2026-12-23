@@ -1,13 +1,19 @@
 <?php
 
+use App\Actions\Ai\StartPhotoImport;
 use App\Actions\Builds\ChangeTags;
 use App\Actions\Builds\SaveBuild;
+use App\Enums\PhotoImportRefusal;
 use App\Models\Build;
+use App\Models\PhotoImport;
 use App\Models\Piece;
 use App\Models\User;
 use App\Queries\BuildSearch;
 use App\Rules\ValidBuildData;
+use App\Support\Ai\PhotoImportRefused;
 use App\Support\Ai\PhotoInput;
+use App\Support\PhotoPlans\PieceColorMatcher;
+use Database\Seeders\OfficialPiecesSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\DB;
@@ -529,4 +535,53 @@ function viaCloudFront(string $viewer = '203.0.113.9:46532', array $extra = []):
 function fakePhoto(string $bytes = 'not really a photo'): PhotoInput
 {
     return new PhotoInput($bytes, 'image/jpeg');
+}
+
+/** A running import of a new user, ready to reserve budget. */
+function runningImport(): PhotoImport
+{
+    return PhotoImport::factory()->processing()->create();
+}
+
+/** Accepts a photo for the user, the way the upload will. */
+function startFor(User $user): PhotoImport
+{
+    return (new StartPhotoImport)->handle($user, 'fake');
+}
+
+/** Why the action was refused by a limit, or null when it was not. */
+function refusalOf(Closure $action): ?PhotoImportRefusal
+{
+    try {
+        $action();
+    } catch (PhotoImportRefused $e) {
+        return $e->reason;
+    }
+
+    return null;
+}
+
+/** A matcher over the 32 official colors, using the color name as the piece id so a failure reads well. */
+function matcherByName(): PieceColorMatcher
+{
+    return new PieceColorMatcher(OfficialPiecesSeeder::COLORS);
+}
+
+/** What one call reserves with the numbers of aiTestLimits(): 100,000 tokens read and 100,000 written at 1 micro-dollar each. */
+const AI_WORST_CASE = 200_000;
+
+/**
+ * Prices and limits that make the money easy to count: one call reserves AI_WORST_CASE (200,000
+ * micro-dollars), the month holds `$budget` (room for two calls by default), and a user has 3 photos.
+ */
+function aiTestLimits(int $budget = 500_000): void
+{
+    config([
+        'ai.prices.input_micro_usd_per_million' => 1_000_000,
+        'ai.prices.output_micro_usd_per_million' => 1_000_000,
+        'ai.limits.max_input_tokens' => 100_000,
+        'ai.limits.max_output_tokens' => 100_000,
+        'ai.budget.monthly_micro_usd' => $budget,
+        'ai.quota.photos_per_month' => 3,
+    ]);
 }

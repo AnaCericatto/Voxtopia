@@ -35,10 +35,21 @@ return [
     ],
 
     'limits' => [
-        // A hard ceiling on what the model may write. A plan of 200 boxes is a few thousand tokens;
-        // tune this when the Claude adapter exists.
+        // A hard ceiling on what the model may read and write, for one photo. They also set the worst
+        // case the budget reserves before a call. A plan of 200 boxes is a few thousand tokens, and a
+        // photo shrunk to 1024 px plus the instructions is about a thousand or two; tune both when the
+        // Claude adapter exists.
+        'max_input_tokens' => 4000,
         'max_output_tokens' => 4096,
     ],
 
-    // The Claude adapter's model name and prices (per million tokens) are added with that adapter.
+    // Micro-dollars per million tokens (so $3 per million is 3,000,000).
+    // PLACEHOLDERS: check them against the provider's pricing page when the Claude adapter is added,
+    // and again whenever the model changes. The budget is only as true as these two numbers.
+    'prices' => [
+        'input_micro_usd_per_million' => 3_000_000,
+        'output_micro_usd_per_million' => 15_000_000,
+    ],
+
+    // The Claude adapter's model name is added with that adapter.
 ];
