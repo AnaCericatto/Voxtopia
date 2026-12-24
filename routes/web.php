@@ -3,6 +3,7 @@
 use App\Http\Controllers\BuildController;
 use App\Http\Controllers\BuildLikeController;
 use App\Http\Controllers\ExploreController;
+use App\Http\Controllers\PhotoImportController;
 use App\Http\Controllers\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -80,6 +81,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('builds/{build}/tags', [BuildController::class, 'updateTags'])
         ->middleware('throttle:build-writes')
         ->name('builds.tags.update');
+
+    Route::post('photo-imports', [PhotoImportController::class, 'store'])
+        ->middleware(['ai.enabled', 'throttle:photo-uploads'])
+        ->name('photo-imports.store');
 });
 
 require __DIR__.'/settings.php';

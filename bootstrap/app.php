@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAiEnabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimitRequestSize;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'limit.size' => LimitRequestSize::class,
             'noindex' => NoIndex::class,
+            'ai.enabled' => EnsureAiEnabled::class,
         ]);
         $middleware->prepend(TrustCloudFront::class);
 

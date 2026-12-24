@@ -69,6 +69,16 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('photo-uploads', function (Request $request): array {
+            /** @var User $user */
+            $user = $request->user();
+
+            return [
+                Limit::perMinute(3)->by((string) $user->id),
+                Limit::perDay(20)->by((string) $user->id),
+            ];
+        });
+
         RateLimiter::for('build-writes', function (Request $request): Limit {
             /** @var User $user */
             $user = $request->user();

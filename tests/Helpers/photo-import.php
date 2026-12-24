@@ -2,12 +2,18 @@
 
 use App\Actions\Ai\StartPhotoImport;
 use App\Enums\PhotoImportRefusal;
+use App\Enums\PhotoProblem;
 use App\Models\PhotoImport;
 use App\Models\User;
 use App\Support\Ai\PhotoImportRefused;
 use App\Support\Ai\PhotoInput;
+use App\Support\Ai\PhotoReencoder;
+use App\Support\Ai\PhotoStore;
+use App\Support\Ai\UnusablePhoto;
 use App\Support\PhotoPlans\PieceColorMatcher;
 use Database\Seeders\OfficialPiecesSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Testing\TestResponse;
 
 /*
 |--------------------------------------------------------------------------
@@ -115,4 +121,160 @@ function aiTestLimits(int $budget = 500_000): void
         'ai.budget.monthly_micro_usd' => $budget,
         'ai.quota.photos_per_month' => 3,
     ]);
+}
+
+// --- photo upload ---
+
+/**
+ * The files waiting on the private photo disk, as names like `01j....jpg`.
+ *
+ * @return list<string>
+ */
+function storedPhotos(): array
+{
+    return array_values(PhotoStore::disk()->allFiles());
+}
+
+/** Signs in as the user and posts the photo, like the "Build from photo" screen will. */
+function uploadPhoto(User $user, UploadedFile $photo): TestResponse
+{
+    return test()->actingAs($user)->post(route('photo-imports.store'), ['photo' => $photo]);
+}
+
+/**
+ * An upload of a real file on disk. `UploadedFile::fake()->createWithContent()` reports the type from the
+ * NAME of the file ("a.jpg" is "image/jpeg" whatever is inside), so it cannot show that the content is
+ * checked. This one is read the way a real upload is: by looking inside.
+ */
+function realUpload(string $name, string $content): UploadedFile
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'vx');
+    file_put_contents($path, $content);
+    register_shutdown_function(fn () => @unlink($path));
+
+    return new UploadedFile($path, $name, null, null, true);
+}
+
+function photoReencoder(int $maxEdge = 1024, int $minEdge = 64, int $maxPixels = 25_000_000): PhotoReencoder
+{
+    return new PhotoReencoder(maxEdge: $maxEdge, quality: 85, minEdge: $minEdge, maxPixels: $maxPixels);
+}
+
+/** What is wrong with the photo, or null when the re-encoder took it. */
+function photoProblemOf(Closure $handle): ?PhotoProblem
+{
+    try {
+        $handle();
+    } catch (UnusablePhoto $unusable) {
+        return $unusable->problem;
+    }
+
+    return null;
+}
+
+function jpegOf(GdImage $image, int $quality = 90): string
+{
+    ob_start();
+    imagejpeg($image, null, $quality);
+
+    return (string) ob_get_clean();
+}
+
+function pngOf(GdImage $image): string
+{
+    ob_start();
+    imagepng($image);
+
+    return (string) ob_get_clean();
+}
+
+function webpOf(GdImage $image): string
+{
+    ob_start();
+    imagewebp($image, null, 80);
+
+    return (string) ob_get_clean();
+}
+
+/** A picture of one color. */
+function solidImage(int $width, int $height, int $red = 10, int $green = 120, int $blue = 200): GdImage
+{
+    $image = imagecreatetruecolor($width, $height);
+    imagefill($image, 0, 0, (int) imagecolorallocate($image, $red, $green, $blue));
+
+    return $image;
+}
+
+/**
+ * A white JPEG with a red square in the top-left corner and a blue one in the top-right, so which
+ * way up it ended can be read from the corners (see cornerColors).
+ */
+function markedJpeg(int $width = 160, int $height = 80): string
+{
+    $image = solidImage($width, $height, 255, 255, 255);
+    imagefilledrectangle($image, 0, 0, 23, 23, (int) imagecolorallocate($image, 255, 0, 0));
+    imagefilledrectangle($image, $width - 24, 0, $width - 1, 23, (int) imagecolorallocate($image, 0, 0, 255));
+
+    return jpegOf($image);
+}
+
+/**
+ * The same JPEG with an EXIF segment right after the start of the file. It holds the orientation (1 to 8)
+ * and a text that stands for the place the photo was taken, so a test can look for it afterwards.
+ */
+function jpegWithExif(string $jpeg, int $orientation = 1, string $secret = 'GPS 48.137154 N 11.576124 E'): string
+{
+    // A tiny TIFF, big endian, with two tags in number order: ImageDescription (0x010E, text kept after
+    // the list) and Orientation (0x0112).
+    $text = $secret."\0";
+    $textOffset = 8 + 2 + 2 * 12 + 4;
+    $tiff = 'MM'."\x00\x2A".pack('N', 8)
+        .pack('n', 2)
+        .pack('nnN', 0x010E, 2, strlen($text)).pack('N', $textOffset)
+        .pack('nnN', 0x0112, 3, 1).pack('n', $orientation)."\x00\x00"
+        .pack('N', 0)
+        .$text;
+    $payload = "Exif\0\0".$tiff;
+
+    return substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($payload) + 2).$payload.substr($jpeg, 2);
+}
+
+/**
+ * What is near each corner of a picture: 'red', 'blue', 'white', or the rgb if it is none of them.
+ * Together with markedJpeg it shows how a picture was turned.
+ *
+ * @return array{TL: string, TR: string, BL: string, BR: string}
+ */
+function cornerColors(string $bytes): array
+{
+    $image = imagecreatefromstring($bytes);
+
+    if (! $image instanceof GdImage) {
+        throw new RuntimeException('That is not a picture.');
+    }
+
+    $width = imagesx($image);
+    $height = imagesy($image);
+    $inset = 10;
+
+    $name = function (int $x, int $y) use ($image): string {
+        $rgb = imagecolorat($image, $x, $y);
+        $red = ($rgb >> 16) & 255;
+        $green = ($rgb >> 8) & 255;
+        $blue = $rgb & 255;
+
+        return match (true) {
+            $red > 200 && $green < 80 && $blue < 80 => 'red',
+            $blue > 200 && $red < 80 && $green < 80 => 'blue',
+            $red > 200 && $green > 200 && $blue > 200 => 'white',
+            default => "rgb({$red},{$green},{$blue})",
+        };
+    };
+
+    return [
+        'TL' => $name($inset, $inset),
+        'TR' => $name($width - 1 - $inset, $inset),
+        'BL' => $name($inset, $height - 1 - $inset),
+        'BR' => $name($width - 1 - $inset, $height - 1 - $inset),
+    ];
 }

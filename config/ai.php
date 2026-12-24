@@ -43,6 +43,15 @@ return [
         'max_output_tokens' => 4096,
     ],
 
+    'photo' => [
+        'disk' => env('AI_PHOTO_DISK', 'photo-imports'),
+        'max_kilobytes' => 6144,
+        'max_pixels' => 25_000_000,
+        'min_edge' => 64,
+        'max_edge' => 1024,
+        'jpeg_quality' => 85,
+    ],
+
     // Micro-dollars per million tokens (so $3 per million is 3,000,000).
     // PLACEHOLDERS: check them against the provider's pricing page when the Claude adapter is added,
     // and again whenever the model changes. The budget is only as true as these two numbers.

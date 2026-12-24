@@ -60,6 +60,7 @@ it('asks for a verified email wherever people make or upload things', function (
     'builds.tags.update',
     'builds.like.update',
     'avatar.store',
+    'photo-imports.store',
 ]);
 
 it('lets a person with an unverified email leave and change the password', function (string $name) {
@@ -72,3 +73,13 @@ it('lets a person with an unverified email leave and change the password', funct
     'user-password.update',
     'security.edit',
 ]);
+
+it('hides every photo import route behind AI_ENABLED', function () {
+    $routes = array_filter(ourRoutes(), fn ($route) => str_starts_with($route->getName() ?? '', 'photo-imports.'));
+
+    expect($routes)->not->toBeEmpty();
+
+    foreach ($routes as $route) {
+        expect(middlewareOf($route))->toContain('ai.enabled');
+    }
+});
